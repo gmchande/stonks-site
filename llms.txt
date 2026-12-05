@@ -1,25 +1,19 @@
 # Stonks
 
-> Stonks is a free stock watchlist for the Omarchy bar that shows each price as it traded, in its own currency and its exchange's own time. A small pill shows how one stock is doing today. Click it for the chart and your lists.
+> Stonks is a free stock watchlist for the Omarchy bar. A pill shows one stock's move right now, and a click opens the chart and your lists, with pre-market, after-hours, and overnight prices for US stocks.
 
-- Install: `omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable`. It's made for Omarchy 4.5 and runs back to 4.0.6. It asks you to confirm, then where to put the pill in the bar.
-- Cost: free and open source, under the MIT license.
-- Account: none, and no API key.
-- Markets: stocks, ETFs, indexes and crypto, from New York to London and Tokyo. Each price stays in its listing's own currency: Stonks never converts it.
-- Sessions: for a US stock, the large price is its newest trade, in the pre-market, after hours, or overnight for the US stocks and ETFs Robinhood trades at night. Elsewhere, a line under the price shows the pre-market or after-hours price. Through the night, until about 04:00, the pill and your rows keep the day's move.
-- Prices: quotes, charts and search come from Yahoo Finance's unofficial endpoints, and overnight prices from Robinhood. Stonks shows each price as it came and never converts it. Yahoo sends some exchanges' prices late, so a price more than two minutes old while its market trades says "As of" and its time, and a "!" on the pill means a refresh failed or is late.
-- Lists: All holds every symbol you follow, and your own lists, such as a portfolio or a sector, each hold some of them. Click "+ Find or add a symbol" or press / to find or add a stock by name or symbol.
-- Looks: Stonks opens in smooth, with plain digits and a line chart. Retro uses block digits and pixel columns. Both use the Omarchy theme's green for up and red for down, on light themes too. If that pair is missing, too alike or too faint, Stonks uses its own.
-- Sounds: off until you turn them on with the speaker at the top right. Then adding or removing a row makes a short sound, a screenshot clicks like a shutter, and the chart chimes as you run the pointer along it. A soft bell rings when the market opens or closes for the stock you last looked at.
-- Screenshots: the camera at the top right makes a picture of the chart sized so X shows it whole. Stonks saves it with Omarchy's own screenshots and copies it to the clipboard.
-- Updates: never by itself. Once a day it checks for a new version, and the footer offers it.
-- Hours: each market's hours on its own clock, with the holidays and early closes of New York, Toronto, London and Tokyo.
-- Light: with the panel closed and 152 stocks in its list, Stonks uses about 0.1% of one core on one screen. It asks for a stock about once a minute while its market trades, less often while it's shut, and not at all while your screens are off.
-- It doesn't track your holdings, send price alerts or show news, and it isn't investment advice.
+- Install: `omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable`. Ready for Omarchy 4.6 (runs back to 4.0.6) and verified on the Omarchy plugin marketplace.
+- Cost: free and open source under the MIT license, with no account or API key.
+- Markets: stocks, ETFs, indexes, and crypto across 8 markets (New York, US OTC, Toronto, London, Frankfurt, Tokyo, Hong Kong, and Sydney), with each market's holidays and early closes. Every price stays in its listing's own currency.
+- Sessions: US stocks and ETFs show pre-market, after-hours, and overnight prices as they trade. At night, Stonks dims the closed day and joins tonight's trades at the end; the panel, rows, and bar pill all show tonight's move until pre-market starts around 04:00.
+- Prices: quotes, charts, and search come from Yahoo Finance's public endpoints, plus Robinhood for US overnight prices. Prices more than two minutes late while a market trades show "As of" and their time.
+- Interface: bar pill (sparkline, arrow, text, or icon), dropdown panel, and tiled window. Custom lists, instant search, charts from 1D to ALL, smooth or retro look in your Omarchy theme, opt-in sounds, and 16:9 chart screenshots.
+- Light: about 0.1% of one core at rest with 152 stocks. Polls only while markets move, and stops when your screens sleep.
+- Scope: no portfolio tracking, price alerts, or news; never converts currencies; updates only when you ask.
 
 ## Links
 
 - [Website](https://getstonks.app/)
-- [Source and README](https://github.com/gmchande/omarchy-stonks): every feature, key and limit
+- [Source and README](https://github.com/gmchande/omarchy-stonks): every feature, key, command, and endpoint
 - [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=grvc.stonks)
 - [Report a bug](https://github.com/gmchande/omarchy-stonks/issues/new?template=bug.yml)
