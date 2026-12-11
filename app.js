@@ -850,8 +850,7 @@
   reducedMotion.addEventListener("change", setDayMode);
   addEventListener("load", setDayMode); // a restored scroll lands mid-day
 
-  // ---- The pill: the hero's stock, in the look of the page. On a phone
-  // the hero shows it too, and both are the one pill.
+  // Both bars follow the same stock and open the same chart.
 
   const pills = document.querySelectorAll(".pill");
   const formButtons = document.querySelectorAll(".forms button");
@@ -879,7 +878,7 @@
       html = t ? Cells.spriteSVG(Cells.sprite(t === "up", false), 2, color) : "";
     }
     const day = form === "sparkline" ? Market.dayAt(s, HERO_CLOCK) : null;
-    const label = `Stonks' pill as ${{ sparkline: "a sparkline", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}, made-up prices: ${s.sym} ${signed(q.pct, false, "%")}. Click to switch what it shows.`;
+    const label = `Stonks' pill as ${{ sparkline: "a sparkline", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}, made-up prices: ${s.sym} ${signed(q.pct, false, "%")}. Click for the chart and watchlist. Right-click to switch style.`;
     for (const pill of pills) {
       pill.innerHTML = html;
       pill.setAttribute("aria-label", label);
@@ -893,7 +892,11 @@
   const setForm = (f) => { form = f; renderPill(); };
   let wheelSum = 0, wheelAt = 0;
   for (const pill of pills) {
-    pill.addEventListener("click", () => setForm(FORMS[(FORMS.indexOf(form) + 1) % FORMS.length]));
+    pill.addEventListener("click", () => {
+      hero.toggleSheet(false);
+      hero.el.chart.focus({ preventScroll: true });
+      hero.root.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
+    });
     pill.addEventListener("contextmenu", (e) => { e.preventDefault(); setForm(FORMS[(FORMS.indexOf(form) + 1) % FORMS.length]); });
     pill.addEventListener("wheel", (e) => {
       e.preventDefault();
