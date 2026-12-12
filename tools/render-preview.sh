@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Renders tools/preview-card.html to OUT (3200 x 1600), Stonks' preview.png:
-# the README's first picture and the plugin marketplace's. GRABS holds
+# the README and marketplace image. Use the same PNG for the website's
+# share.png. GRABS holds
 # Stonks' own pictures the card shows, from its test/qml/readme.sh
 # --marketplace: strip.png (scale 6) and popup.png (scale 3, the panel). Needs
 # Chromium, Python, curl and ImageMagick; tools/shoot.sh takes the shot.
