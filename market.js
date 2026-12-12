@@ -215,7 +215,7 @@ window.Market = (() => {
   // every print the chart can draw before it turns, and both closes;
   // `closeAt(m)` the close a scrubbed print at minute `m` counts from, by
   // name.
-  function dayAt(s, now) {
+  function dayAt(s, now, holdScale = false) {
     const today = s.prints.filter((p) => p.m < now);
     const turnsAt = Math.max(OPEN, s.prints[FIRST_BARS - 1].m + 1);
     const turned = now >= turnsAt;
@@ -231,12 +231,18 @@ window.Market = (() => {
       scale = s.prints;
     } else {
       pts = s.monday.concat(today);
-      axis = joined
-        ? { start: PRE - DAY, end: now, ticks: [OPEN - DAY, monClose, PRE], skip: { from: POST_END - DAY, to: PRE } }
-        : { start: PRE - DAY, end: s.monday[s.monday.length - 1].m, ticks: [OPEN - DAY, monClose] };
+      axis = {
+        start: PRE - DAY, end: joined ? now : s.monday[s.monday.length - 1].m,
+        ticks: joined ? [OPEN - DAY, monClose, PRE] : [OPEN - DAY, monClose],
+        skip: { from: POST_END - DAY, to: PRE },
+      };
       scale = s.monday.concat(s.prints.filter((p) => p.m < turnsAt), [{ v: s.fri }]);
     }
-    const xOf = (m) => room(axis, m) / room(axis, axis.end);
+    // The scroll demo reserves the hours still to come, just as it holds
+    // the price scale. A new trade then leaves earlier columns in place.
+    if (holdScale) axis.end = turned ? DAY : turnsAt;
+    const width = room(axis, axis.end);
+    const xOf = (m) => room(axis, m) / width;
     const aside = tonight ? CLOSE : joined ? monClose : -Infinity;
     const fri = { label: "FRI CLOSE", v: s.fri }, mon = { label: "MON CLOSE", v: s.prev }, tue = { label: "CLOSE", v: s.close };
     const closeAt = (m) => (tonight ? (m >= aside ? tue : mon) : turned || (joined && m >= aside) ? mon : fri);

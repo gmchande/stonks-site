@@ -277,8 +277,23 @@
       // While a replay draws, the pointer leaves it be: the opening replay
       // plays out under a reader's passing cursor. Once it's drawn, the
       // pointer scrubs.
-      el.chart.addEventListener("pointermove", (e) => { if (!this.stopSweep) this.scrubAt(e.clientX); });
-      el.chart.addEventListener("pointerdown", (e) => { if (!this.stopSweep) this.scrubAt(e.clientX); });
+      // A finger landing on the chart may be scrolling the page. Wait
+      // for a tap or a horizontal drag before sounding the price under it.
+      let touch;
+      const scrub = (e) => { if (!this.stopSweep) this.scrubAt(e.clientX); };
+      el.chart.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") touch = e;
+        else scrub(e);
+      });
+      el.chart.addEventListener("pointermove", (e) => {
+        if (touch) {
+          if (Math.abs(e.clientX - touch.clientX) < Math.max(6, Math.abs(e.clientY - touch.clientY))) return;
+          touch = null;
+        }
+        scrub(e);
+      });
+      el.chart.addEventListener("pointerup", (e) => { if (touch) scrub(e); touch = null; });
+      el.chart.addEventListener("pointercancel", () => { touch = null; });
       el.chart.addEventListener("pointerleave", () => { if (this.scrub >= 0 && !this.stopSweep) this.endScrub(); });
       r.addEventListener("keydown", (e) => this.key(e));
       if (this.full) {
@@ -317,12 +332,11 @@
     quote() { return Market.quoteAt(this.feat(), this.clock); }
 
     // The range on show: on 1D, the day Stonks' chart draws (`Market.dayAt`).
-    series() {
+    series(q = this.quote()) {
       const s = this.feat();
-      const q = this.quote();
       const key = this.range;
       if (key === "1D") {
-        const day = Market.dayAt(s, this.clock);
+        const day = Market.dayAt(s, this.clock, this.holdScale);
         return { s, q, key, pts: day.pts, base: day.base, day };
       }
       const pts = rangeSeries(s, key, q);
@@ -330,11 +344,18 @@
     }
 
     setClock(m) {
-      if (m === this.clock) return;
       this.stopReplay();
       this.clock = m;
+      const q = this.quote();
+      // Between trades only the clock and the countdown can change.
+      if (this.scrub < 0 && this.drawn?.phase === q.phase && this.drawn.prints.length === q.prints.length) {
+        this.renderStatus(q.status, money(q.price), q.pct);
+        this.onRender();
+        return;
+      }
       this.scrub = -1;
-      this.render();
+      const pts = this.render(q);
+      return Sound.barAt(this.chart, pts[pts.length - 1].x);
     }
 
     priceCell() {
@@ -352,8 +373,15 @@
       return { n: ((to - from) / from) * 100, pct: true };
     }
 
-    render() {
-      const { s, q, key, pts, base, day } = this.series();
+    renderStatus(status, priceText, pct, scrubbed = false) {
+      // With less room, as Stonks does, the status says less and keeps the time.
+      const short = scrubbed ? status.replace(/ · .*$/, "") : status.replace(/^(Market|[^·]+ ·) /, "");
+      this.el.status.textContent = innerWidth <= 640 ? short : status;
+      this.el.chart.setAttribute("aria-valuetext", `${status}, ${priceText}, ${signed(pct, false, "%")}`);
+    }
+
+    render(quote) {
+      const { s, q, key, pts, base, day } = this.series(quote);
       const retro = Look.retro;
       const el = this.el;
       const scrubbed = this.scrub >= 0 && pts[this.scrub];
@@ -386,9 +414,6 @@
       }
       el.zz.innerHTML = asleep && dir ? Cells.spriteSVG(Cells.SLEEP_Z, 2, rgba(COL.fg, 0.5)) : "";
       el.title.textContent = s.name;
-      // With less room, as Stonks does, the status says less and keeps the time.
-      const short = scrubbed ? status.replace(/ · .*$/, "") : status.replace(/^(Market|[^·]+ ·) /, "");
-      el.status.textContent = innerWidth <= 640 ? short : status;
 
       el.look.innerHTML = retro ? LOOK_ICONS.toSmooth : LOOK_ICONS.toRetro();
       el.look.setAttribute("aria-label", retro ? "Switch to smooth" : "Switch to retro");
@@ -427,8 +452,10 @@
       const i = scrubbed ? this.scrub : pts.length - 1;
       el.chart.setAttribute("aria-label", `${day ? "The day's chart" : `The ${key} chart`}, made-up prices. Left and right arrows scrub.`);
       el.chart.setAttribute("aria-valuenow", String(Math.round((Math.max(0, i) / Math.max(1, pts.length - 1)) * 100)));
-      el.chart.setAttribute("aria-valuetext", `${status}, ${priceText}, ${signed(((shown - close) / close) * 100, false, "%")}`);
+      this.renderStatus(status, priceText, ((shown - close) / close) * 100, scrubbed);
+      this.drawn = q;
       this.onRender && this.onRender();
+      return pts;
     }
 
     // The line under the price and the one under the move, as Stonks' panel
@@ -450,15 +477,16 @@
       else {
         const c = q.close;
         el.ext.innerHTML = `${c.label} <b>${money(c.v)}</b>${c.from === null ? "" : ` ${moveOf(c.v, c.from)}`}`
-          + (day && c.since && money(q.price) !== money(c.v) ? `<span class="since"> · AFTER HOURS ${moveOf(q.price, c.v)}</span>` : "");
+          + (day && c.since && money(q.price) !== money(c.v) ? `<span> · AFTER HOURS ${moveOf(q.price, c.v)}</span>` : "");
       }
       const at = sinceOpen ? q.open : close;
       const other = move.pct ? { n: shown - at, pct: false } : { n: ((shown - close) / close) * 100, pct: true };
       const name = scrubbed ? (day ? "" : key) : !day ? key : sinceOpen ? "SINCE OPEN" : q.name;
       el.cap.innerHTML = `${name ? `${name} ` : ""}<span class="${tone(move.pct ? move.n : other.n) || "flat"}">${inUnit(other)}</span>`;
-      // The part since the close goes whole or not at all, and first.
-      const since = el.ext.querySelector(".since");
-      if (since && el.ext.scrollWidth > el.ext.clientWidth) since.remove();
+      // Drop optional figures from the right, one whole move at a time.
+      while (el.ext.lastElementChild?.tagName === "SPAN" && el.ext.scrollWidth > el.ext.clientWidth) {
+        el.ext.lastElementChild.remove();
+      }
     }
 
     drawChart({ s, q, pts, base, day, key }) {
@@ -675,8 +703,7 @@
     scrubTo(i, again) {
       this.stopReplay();
       this.scrub = i;
-      this.render();
-      const { pts } = this.series();
+      const pts = this.render();
       const bar = Sound.barAt(this.chart, pts[i].x);
       if (bar !== this.chimed || again) Sound.chime(Look.retro, bar);
       this.chimed = bar;
@@ -705,16 +732,6 @@
       if (this.stopSweep) this.stopSweep();
       this.stopSweep = null;
       this.reveal = 1;
-    }
-
-    // The newest print drawn strikes its bar when the bar changes, as a
-    // scrub's does, so a clock moving on plays the chart as it draws;
-    // `quiet` keeps the bar without striking it.
-    chimeDrawn(quiet) {
-      const { pts } = this.series();
-      const bar = pts.length ? Sound.barAt(this.chart, pts[pts.length - 1].x) : -1;
-      if (bar !== this.chimed && !quiet) Sound.chime(Look.retro, bar);
-      this.chimed = bar;
     }
 
     toggleSheet(open) {
@@ -780,12 +797,9 @@
   const clockDigits = daySection.querySelector(".clock-digits");
   const track = daySection.querySelector(".day-track");
   const LAST = 23 * 60 + 55;
-  // Scroll to clock: each part of the day, and the night after it, gets
-  // its share of the scroll.
-  const STOPS = [
-    [0, 4 * 60], [0.107, 9 * 60 + 25], [0.142, 9 * 60 + 30], [0.213, 10 * 60], [0.302, 12 * 60],
-    [0.391, 13 * 60], [0.48, 15 * 60], [0.587, 15 * 60 + 55], [0.64, 16 * 60], [0.764, 20 * 60], [1, LAST],
-  ];
+  // Give the regular session nearly half the scroll. Within each session
+  // equal distances move the clock by equal amounts.
+  const STOPS = [[0, Market.PRE], [0.2, Market.OPEN], [0.65, Market.CLOSE], [1, LAST]];
   function clockFor(p) {
     for (let i = 1; i < STOPS.length; i++) {
       const [p0, m0] = STOPS[i - 1];
@@ -804,60 +818,99 @@
     clockDigits.innerHTML = Cells.blocksSVG(text, cell, COL.fg, 5, 0.06);
   }
   dayPop.onRender = paintClock;
-  let dayFrame = 0;
-  function followScroll() {
-    dayFrame = 0;
-    if (reducedMotion.matches) return;
-    const r = track.getBoundingClientRect();
-    const sticky = track.firstElementChild;
-    const total = track.offsetHeight - sticky.offsetHeight;
-    const stickTop = parseFloat(getComputedStyle(sticky).top) || 0;
-    const p = Math.max(0, Math.min(1, (stickTop - r.top) / Math.max(1, total)));
+  const sticky = track.firstElementChild;
+  function dayProgress() {
+    const travel = track.offsetHeight - sticky.offsetHeight;
+    const top = parseFloat(getComputedStyle(sticky).top) || 0;
+    return Math.max(0, Math.min(1, (top - track.getBoundingClientRect().top) / Math.max(1, travel)));
+  }
+
+  // Sound only the price on screen. Leave room for a note to ring and
+  // give the bell the beat to itself, even when a wheel step crosses it.
+  const bells = [Market.OPEN, Market.CLOSE];
+  let nextNote = 0, lastBell = 0;
+  function showDay(p, quiet) {
     const before = dayPop.clock;
     const now = clockFor(p);
     if (now === before) return;
-    dayPop.setClock(now);
-    // The scroll plays the chart as it draws (`chimeDrawn`), and the bell
-    // rings as the clock scrolls on past the open or the close. A jump
-    // across the day plays nothing, nor does the scroll a link makes, as
-    // "skip it" or Install, which passes through it in steps.
-    const heard = Math.abs(now - before) < 180 && performance.now() > linkScroll;
-    dayPop.chimeDrawn(!heard);
-    const passed = [Market.OPEN, Market.CLOSE].find((bell) => before < bell && now >= bell);
-    if (passed && heard) ringBell(passed === Market.OPEN ? 1 : 2);
+    const bar = dayPop.setClock(now);
+    const changed = bar !== undefined && dayPop.chimed !== bar;
+    if (bellNamed && (quiet || now < lastBell || now >= lastBell + 60)) nameBell(0);
+    // A small reversal at the bell shouldn't strike it twice.
+    if (quiet || now < lastBell - 10) lastBell = 0;
+    if (quiet || !Sound.heard) {
+      if (changed) dayPop.chimed = bar;
+      return;
+    }
+    const time = performance.now();
+    const bell = bells.find((m) => before < m && now >= m);
+    if (bell && bell !== lastBell) {
+      dayPop.chimed = bar;
+      lastBell = bell;
+      ringBell(bell);
+      nextNote = time + 240;
+    } else if (changed && time >= nextNote && !bells.some((m) => now < m && clockFor(target) >= m)) {
+      dayPop.chimed = bar;
+      Sound.chime(Look.retro, bar);
+      nextNote = time + 110;
+    }
   }
 
-  // The line under the clock names the bell that's heard: as each reaches
-  // the speakers, its name replaces the last one's, for 2 s, about the
-  // smooth bell's ring, then the day's place comes back. While a bell is
-  // on its way, the one it cut short keeps its name until it lands, so the
-  // place never shows between them. Every wording sits in one cell, so the
-  // line keeps its longest one's width and nothing moves.
+  // Follow the latest scroll position, never a queue of wheel events.
+  // Ease big steps over a few frames. Small trackpad moves land directly.
+  let position = 0, target = 0, frame = 0, lastFrame = 0;
+  function advance(time) {
+    const dt = lastFrame ? time - lastFrame : 16;
+    lastFrame = time;
+    position += (target - position) * (1 - Math.exp(-dt / 46));
+    if (Math.abs(target - position) < 0.002) position = target;
+    showDay(position, false);
+    frame = position === target ? 0 : requestAnimationFrame(advance);
+  }
+  function followScroll(reset = false) {
+    if (reducedMotion.matches) return;
+    const p = dayProgress();
+    if (reset || performance.now() < linkScroll || Math.abs(p - target) > 0.25) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      position = target = p;
+      showDay(p, true);
+    } else if (p !== target) {
+      target = p;
+      if (!frame) {
+        lastFrame = 0;
+        frame = requestAnimationFrame(advance);
+      }
+    }
+  }
+
+  // Name a bell when the speakers play it, only while the clock is still
+  // in that hour. The three labels share a grid cell so nothing moves.
   const place = daySection.querySelector(".clock-place");
   place.innerHTML = [place.textContent, "OPENING BELL", "CLOSING BELL"].map((t, i) => `<span${i ? "" : ' class="shown"'}>${t}</span>`).join("");
-  let bellNamed = 0, bellsComing = 0, nameDone = false;
-  function ringBell(i) {
-    bellsComing++;
-    Sound.play(Look.retro, "bell").then((rang) => {
-      bellsComing--;
-      if (rang) nameBell(i);
-      else if (nameDone && !bellsComing) nameBell(0);
-    });
+  let bellNamed = 0;
+  async function ringBell(bell) {
+    const rang = await Sound.play(Look.retro, "bell");
+    if (rang && lastBell === bell && dayPop.clock >= bell && dayPop.clock < bell + 60) {
+      nameBell(bell === Market.OPEN ? 1 : 2);
+    }
   }
   function nameBell(i) {
     [...place.children].forEach((s, k) => s.classList.toggle("shown", k === i));
     clearTimeout(bellNamed);
-    nameDone = false;
-    if (i) bellNamed = setTimeout(() => { nameDone = true; if (!bellsComing) nameBell(0); }, 2000);
+    bellNamed = i ? setTimeout(() => nameBell(0), 2000) : 0;
   }
   let linkScroll = 0;
   document.addEventListener("click", (e) => { if (e.target.closest('a[href^="#"]')) linkScroll = performance.now() + 1500; });
   function setDayMode() {
     daySection.classList.toggle("still", reducedMotion.matches);
-    if (reducedMotion.matches) dayPop.setClock(LAST);
-    else followScroll();
+    if (reducedMotion.matches) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      showDay(1, true);
+    } else followScroll(true);
   }
-  addEventListener("scroll", () => { if (!dayFrame) dayFrame = requestAnimationFrame(followScroll); }, { passive: true });
+  addEventListener("scroll", () => followScroll(), { passive: true });
   reducedMotion.addEventListener("change", setDayMode);
   addEventListener("load", setDayMode); // a restored scroll lands mid-day
 
@@ -1195,7 +1248,7 @@
   let resizeTimer = 0;
   addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { dayCell = 0; paintAll(); followScroll(); }, 120);
+    resizeTimer = setTimeout(() => { dayCell = 0; paintAll(); followScroll(true); }, 120);
   });
 
   // Attract mode: the first time the hero's panel comes into view, it
