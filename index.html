@@ -114,7 +114,9 @@
         <button type="button" class="pill" aria-controls="demo"></button>
       </div>
       <p class="answer">Scroll over the ticker to switch stocks. Click it for the chart and your watchlist. Stonks is free. No account or API key needed.</p>
-      <p><a href="watchlist.mp4">Watch SPY move overnight in Stonks (12 seconds)</a></p>
+      <button type="button" class="watch" aria-haspopup="dialog" aria-controls="recording">
+        <span aria-hidden="true">▶</span> Watch SPY overnight <span class="duration">12s</span>
+      </button>
       <div class="term" data-copy>
         <div class="term-bar"><span>INSTALL</span><button type="button" class="copy">Copy</button></div>
         <pre><code><span class="prompt" aria-hidden="true">$ </span>omarchy plugin add https://github.com/gmchande/omarchy-stonks.git <span class="nw">--enable</span><span class="cursor" aria-hidden="true"></span></code></pre>
@@ -281,6 +283,15 @@
   <p><a href="https://github.com/gmchande/omarchy-stonks">GitHub</a> · <a href="https://github.com/gmchande/omarchy-stonks#readme">README</a> · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Marketplace</a> · <a href="https://github.com/gmchande/omarchy-stonks/issues/new?template=bug.yml">Report a bug</a></p>
   <p>Made by Gaurav Chande under the MIT license. Not investment advice, and not affiliated with Yahoo or Robinhood. Demo prices are made up.</p>
 </footer>
+
+<dialog id="recording" aria-labelledby="recording-title" closedby="any">
+  <form method="dialog">
+    <strong id="recording-title">SPY overnight</strong>
+    <button type="submit" autofocus>Close</button>
+  </form>
+  <video src="watchlist.mp4" width="1080" height="1440" controls playsinline muted preload="none"
+    aria-label="Stonks on 24 November 2026. Scroll to SPY in the bar, open the chart and follow its move from 718.78 at the close to 713.57 overnight."></video>
+</dialog>
 
 <script src="cells.js"></script>
 <script src="market.js"></script>

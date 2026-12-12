@@ -762,6 +762,17 @@
 
   const hero = new Popup(document.getElementById("demo"), { symbols: Market.SYMBOLS, clock: HERO_CLOCK, full: true });
 
+  const recording = document.getElementById("recording");
+  const video = recording.querySelector("video");
+  document.querySelector(".watch").addEventListener("click", () => {
+    recording.showModal();
+    video.play().catch(() => {}); // The native play button still works if playback needs a tap.
+  });
+  recording.addEventListener("close", () => {
+    video.pause();
+    video.currentTime = 0;
+  });
+
   // ---- One day: a panel held in view while the clock follows the scroll.
 
   const daySection = document.getElementById("day");
@@ -964,7 +975,7 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.altKey || e.ctrlKey) return;
-    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (e.target.closest("dialog, input, textarea, select, [contenteditable]")) return;
     if (e.key === "s") Look.toggle();
   });
 

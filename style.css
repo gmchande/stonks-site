@@ -128,6 +128,26 @@ button:not(:disabled):active, a:active { opacity: 0.7; }
 .fine { font-size: 13px; color: var(--muted); }
 .center { text-align: center; }
 
+.watch, #recording button {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
+  border: 1px solid var(--faint); background: var(--bg-deep); color: var(--fg);
+  padding: 0 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.watch span:first-child { color: var(--accent); }
+.watch .duration { font-size: 12px; font-weight: 400; color: var(--text); border-left: 1px solid var(--line); padding-left: 10px; }
+.watch:hover, #recording button:hover { border-color: var(--accent); background: var(--raise); }
+html:not(.js) .watch { display: none; }
+html:has(#recording[open]) { overflow: hidden; }
+#recording {
+  padding: 0; border: 1px solid var(--accent); color: var(--fg); background: var(--bg-deep);
+  width: min(540px, 94vw); max-width: none; max-height: 96dvh;
+}
+#recording::backdrop { background: rgb(5 6 12 / 82%); }
+#recording form { display: flex; align-items: center; justify-content: space-between; padding-left: 14px; font-size: 14px; }
+#recording button { border-color: transparent; color: var(--accent); }
+#recording button:focus-visible { outline-offset: -4px; }
+#recording video { display: block; width: 100%; height: auto; max-height: calc(96dvh - 46px); background: #0f1018; }
+
 .term {
   margin: 28px 0 18px;
   background: var(--bg-deep);
