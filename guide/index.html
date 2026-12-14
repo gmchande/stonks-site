@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to track stocks on Omarchy — Stonks</title>
+<meta name="description" content="Install Stonks, put a stock price in your Omarchy bar, build a watchlist and see how to read an overnight move on the chart.">
+<link rel="canonical" href="https://getstonks.app/guide/">
+<meta name="theme-color" content="#13141c">
+<link rel="icon" href="../img/bull-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="../img/bull-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../img/bull-256.png" sizes="256x256" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:title" content="How to track stocks on Omarchy — Stonks">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://getstonks.app/guide/">
+<meta property="og:image" content="https://getstonks.app/share.png">
+<meta property="og:image:alt" content="NVIDIA in the Omarchy bar and watchlist, up 2.66% at 216.57 after hours.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="guide.css">
+<script async src="https://plausible.io/js/pa-zHpdI1o3sHOrxWnYwOaxp.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script>
+<script src="../copy.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../" aria-label="Stonks home">
+    <img class="mark" src="../img/bull.svg" width="40" height="26" alt="">
+    <span>STONKS</span>
+  </a>
+  <nav aria-label="Guide">
+    <a href="#lists">Lists</a>
+    <a href="#chart">Chart</a>
+    <a class="btn btn-small" href="#install">Install</a>
+  </nav>
+</header>
+
+<main>
+  <section class="chapter">
+    <div>
+      <p class="eyebrow">Stonks · Getting started</p>
+      <h1>How to track stocks on Omarchy</h1>
+      <p>Stonks is a stock watchlist plugin for the Omarchy 4 shell. It puts a ticker in the bar. Scroll over it to switch stocks. Click it to open your watchlist and chart.</p>
+      <h2 id="install">Install Stonks</h2>
+      <p>You need Omarchy 4.0.6 or later and an internet connection. The plugin is free and works without an account or API key.</p>
+      <div class="term" data-copy>
+        <div class="term-bar"><span>TERMINAL</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+        <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code></pre>
+      </div>
+      <p>Run the command in a terminal. Confirm the prompt and choose where the ticker goes. The default is the center of the bar.</p>
+      <p class="fine">Stonks runs without a sandbox. <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">See what Stonks runs</a> or <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">check the marketplace listing</a>.</p>
+    </div>
+    <figure>
+      <img src="lists.png" alt="Apple’s chart with the list menu open. All holds seven symbols and US holds four." width="960" height="1616">
+      <figcaption>Click <b>All</b> below the chart to open this menu.</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter" id="lists">
+    <div>
+      <h2>Make the watchlist yours</h2>
+      <p>Your first list comes with NVDA, AAPL, MSFT, SPY and TSLA. To add another stock, click <b>+ Find or add a symbol</b>, type a name or symbol and click the result. You can add ETFs, indexes and crypto the same way.</p>
+      <p>For a separate ETF list, right-click SPY, pick <b>Choose lists…</b> and then <b>New list…</b>. Name it ETFs. Click the list name below the chart to switch back to <b>All</b>.</p>
+      <p>Removing a symbol from <b>All</b> removes it from every list. Click <b>Undo</b> within five seconds to bring it back.</p>
+    </div>
+    <aside>
+      <h3>With the panel open</h3>
+      <dl>
+        <div><dt>Find a symbol</dt><dd><kbd>/</kbd></dd></div>
+        <div><dt>Open the list menu</dt><dd><kbd>w</kbd></dd></div>
+        <div><dt>Move along the chart</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+        <div><dt>Refresh prices</dt><dd><kbd>r</kbd></dd></div>
+        <div><dt>See all shortcuts</dt><dd><kbd>?</kbd></dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="chapter" id="chart">
+    <div>
+      <h2>Read an overnight move</h2>
+      <p>Click SPY and choose <b>1D</b>. Point along the chart to see what every stock on your list was doing at that moment. Middle-click the ticker to keep the chart open in a tiled window.</p>
+      <p>US stocks and ETFs can trade before the open, after the close and overnight. When an overnight trade comes in, the day fades and the bright line continues at the right. The dashed line marks the close.</p>
+      <p>In the recording, SPY closed at <b>718.78</b> and traded at <b>713.57</b> overnight. That’s a drop of <b>5.21</b>, or <b>0.72%</b>. The bar, the row and the chart all measure from the same close.</p>
+    </div>
+    <figure>
+      <video src="../watchlist.mp4#t=0.1" width="1080" height="1440" controls playsinline muted preload="metadata" aria-label="Switching from Apple to SPY and reading its overnight change"></video>
+      <figcaption>SPY overnight · 12 seconds · 24 November 2026</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter">
+    <div>
+      <h2>Check the time and currency</h2>
+      <p>Add SHEL.L beside AAPL. Shell trades in London and Apple in New York. Each keeps its exchange time and currency. A London price of 3,580 marked <b>PENCE</b> means £35.80.</p>
+      <p>Stonks reads quotes and charts from Yahoo Finance and US overnight trades from Robinhood. Some exchanges delay prices. If the last trade is more than two minutes old while the market is open, look for <b>As of</b> and the time.</p>
+    </div>
+    <aside>
+      <h3>What does the ! mean?</h3>
+      <p>A refresh failed or is late. Point at the ticker for details. Open the panel and press <kbd>r</kbd> to retry.</p>
+      <a href="https://github.com/gmchande/omarchy-stonks#if-somethings-wrong">Troubleshoot a quote</a>
+    </aside>
+  </section>
+
+  <section class="maintenance" id="update">
+    <div>
+      <h2>Update Stonks</h2>
+      <p>Click <b>Update to …</b> at the bottom of the panel when a new version is available. Confirm in the terminal. You can also run these commands yourself.</p>
+      <pre><code>omarchy plugin update grvc.stonks
+omarchy restart shell</code></pre>
+    </div>
+    <div>
+      <h2>Remove Stonks</h2>
+      <p>This keeps your lists, settings and cached prices in case you reinstall. You can also <a href="https://github.com/gmchande/omarchy-stonks#remove">delete the saved data</a>.</p>
+      <pre><code>omarchy plugin remove grvc.stonks</code></pre>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <a href="../">Try the demo</a> · <a href="https://github.com/gmchande/omarchy-stonks#readme">README</a> · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Marketplace</a>
+</footer>
+</body>
+</html>

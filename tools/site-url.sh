@@ -10,7 +10,7 @@ new=${1:?usage: tools/site-url.sh https://new.address/}
 [[ $new == https://*/ ]] || { echo "the address starts with https:// and ends with /" >&2; exit 1; }
 old=$(grep -o '<link rel="canonical" href="[^"]*"' index.html | sed 's/.*href="//; s/"$//')
 [[ -n $old ]] || { echo "no canonical link in index.html" >&2; exit 1; }
-for f in index.html robots.txt sitemap.xml llms.txt; do
+for f in index.html guide/index.html robots.txt sitemap.xml llms.txt; do
   OLD=$old NEW=$new perl -0pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/g' "$f"
 done
 host=${new#https://}

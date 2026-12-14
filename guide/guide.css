@@ -1,0 +1,34 @@
+main { max-width: 1120px; padding: 0 32px; margin: auto; }
+.chapter, .maintenance {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 90px);
+  border-bottom: 1px solid var(--line);
+  padding: 64px 0;
+}
+h1, h2 { text-wrap: balance; color: var(--fg); letter-spacing: -.045em; }
+h1 { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.1; margin: 0 0 24px; }
+h2 { font-size: clamp(24px, 2.5vw, 30px); }
+h3 { color: var(--fg); margin: 0; font-size: 17px; }
+#install { margin-top: 44px; }
+p { margin: 0 0 1em; }
+p:last-child { margin-bottom: 0; }
+b { color: var(--fg); }
+figure { margin: 0 auto; max-width: 384px; }
+figure img, video { width: 100%; height: auto; display: block; box-shadow: var(--shadow); }
+figcaption { margin-top: 18px; font-size: 13px; text-align: center; color: var(--muted); }
+aside { padding-left: 24px; border-left: 2px solid var(--accent); }
+aside p, dl { margin-top: 18px; }
+dl { margin-bottom: 0; }
+dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; }
+dd { margin: 0; white-space: nowrap; }
+.maintenance { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; border: 0; }
+.maintenance pre { padding: 14px; font-size: 14px; white-space: pre-wrap; font-family: var(--mono); background: var(--bg-deep); margin-bottom: 0; }
+@media (max-width: 840px) {
+  main { max-width: 632px; padding: 0 18px; }
+  .chapter, .maintenance { grid-template-columns: minmax(0, 1fr); padding: 40px 0; gap: 32px; }
+  #install { margin-top: 32px; }
+  aside { padding-left: 16px; }
+}
+@media (max-width: 459px) { .brand span { display: none; } }

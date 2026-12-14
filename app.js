@@ -1207,26 +1207,6 @@
     Cells.drawRetro(ctx, w, h, pts, 0, { pixel: innerWidth <= 640 ? 6 : 10, gap: 2, scrub: -1, stem: 0.18, cap: 0.55, ghost: 0.025 });
   }
 
-  // ---- Copy buttons
-
-  const COMMAND = "omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable";
-  document.querySelectorAll("[data-copy]").forEach((box) => {
-    const btn = box.querySelector(".copy");
-    btn.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(COMMAND);
-        btn.textContent = "Copied";
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(box.querySelector("code"));
-        getSelection().removeAllRanges();
-        getSelection().addRange(range);
-        btn.textContent = "Selected";
-      }
-      setTimeout(() => { btn.textContent = "Copy"; }, 1600);
-    });
-  });
-
   // ---- Start
 
   function paintAll() {

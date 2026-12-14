@@ -165,7 +165,7 @@ html:has(#recording[open]) { overflow: hidden; }
   padding: 2px 12px; font-size: 12px; letter-spacing: 0.1em; cursor: pointer;
 }
 @media (hover: hover) { .copy:hover { border-color: var(--accent); } }
-.term pre { margin: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: break-word; font-size: 13px; line-height: 1.6; }
+.term pre { font-family: var(--mono); margin: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: break-word; font-size: 13px; line-height: 1.6; }
 .term code { color: var(--fg); font-size: 13px; overflow-wrap: break-word; }
 .prompt { color: var(--faint); -webkit-user-select: none; user-select: none; }
 .cursor { display: inline-block; width: 0.6em; height: 1.1em; margin-left: 4px; vertical-align: -0.2em; background: var(--fg); }
@@ -582,6 +582,8 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
   .skyline { height: 80px; margin-top: 48px; }
 }
 
+@media (max-width: 459px) { .topbar nav .source-link { display: none; } }
+
 /* The narrowest phones: the bull alone names the brand, so the links fit. */
 @media (max-width: 359px) {
   .brand span { display: none; }
@@ -609,6 +611,6 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
 /* Without JavaScript: the headings' own words, and no empty demos. */
 html:not(.js) .blocks + .sr { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 html:not(.js) .wordmark .sr { font-size: 56px; line-height: 1.1; color: var(--fg); }
-html:not(.js) .demo-wrap, html:not(.js) .day-track, html:not(.js) .day-hint, html:not(.js) .copy,
+html:not(.js) .demo-wrap, html:not(.js) .day-track, html:not(.js) .day-hint,
 html:not(.js) .bar-demo, html:not(.js) .forms, html:not(.js) .select, html:not(.js) .speaker,
 html:not(.js) .sound-test { display: none; }

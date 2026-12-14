@@ -13,6 +13,7 @@ const path = require("path");
 const root = path.join(__dirname, "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const html = read("index.html");
+const guide = read("guide/index.html");
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -45,6 +46,20 @@ for (const [file, body] of Object.entries(addressed)) {
     if (!url.startsWith(canonical)) fail(`${file} names ${url}, outside ${canonical}`);
   }
 }
+if (canonical) {
+  const guideUrl = canonical + "guide/";
+  if (!guide.includes('rel="canonical" href="' + guideUrl + '"')) fail("the guide has the wrong canonical URL");
+  if (!addressed["sitemap.xml"].includes("<loc>" + guideUrl + "</loc>")) fail("guide missing from sitemap");
+}
+const install = app?.potentialAction?.description;
+for (const [file, page] of [["index.html", html], ["guide/index.html", guide]]) {
+  const commands = [...page.matchAll(/<pre>.*?<code>(omarchy plugin add .*?)<\/code>/g)];
+  if (!commands.length || commands.some((m) => text(m[1]) !== install)) fail(file + " disagrees with the published install command");
+  if ((page.match(/<h1[\s>]/g) || []).length !== 1) fail(file + " needs one h1");
+  for (const img of page.match(/<img\b[^>]*>/g) || []) {
+    if (!/\balt="/.test(img)) fail(file + " has an image without alt text");
+  }
+}
 const host = canonical ? new URL(canonical).host : "";
 const cname = fs.existsSync(path.join(root, "CNAME")) ? read("CNAME").trim() : null;
 if (host.endsWith(".github.io")) {
@@ -53,15 +68,9 @@ if (host.endsWith(".github.io")) {
 
 // An XML namespace is a name, never fetched.
 const names = /http:\/\/www\.(w3\.org\/2000\/svg|sitemaps\.org\/schemas\/sitemap\/0\.9)/g;
-for (const file of ["index.html", "style.css", "cells.js", "market.js", "app.js", "sitemap.xml", "robots.txt", "llms.txt"]) {
+for (const file of ["index.html", "guide/index.html", "guide/guide.css", "copy.js", "style.css", "cells.js", "market.js", "app.js", "sitemap.xml", "robots.txt", "llms.txt"]) {
   const plain = read(file).replace(names, "").match(/http:\/\/[^\s"'<)]+/g);
   if (plain) fail(`${file} names ${plain.join(", ")} over plain HTTP`);
-}
-
-const h1s = html.match(/<h1[\s>]/g) || [];
-if (h1s.length !== 1) fail(`${h1s.length} h1 elements`);
-for (const img of html.match(/<img\b[^>]*>/g) || []) {
-  if (!/\balt="/.test(img)) fail(`an img without alt: ${img}`);
 }
 
 if (failures.length) {

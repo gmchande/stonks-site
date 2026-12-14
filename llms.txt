@@ -1,18 +1,19 @@
 # Stonks
 
-> Stonks is a free stock watchlist for the Omarchy bar. A pill shows one stock's move right now, and a click opens the chart and your lists, with pre-market, after-hours, and overnight prices for US stocks.
+> Stonks is a free stock watchlist plugin for the Omarchy 4 shell. Scroll over the stock ticker in the bar to switch stocks. Click it to see a chart and your lists. You can also follow ETFs, indexes and crypto.
 
 - Install: `omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable`. Requires Omarchy 4.0.6 or later.
 - Cost: free and open source under the MIT license, with no account or API key.
 - Markets: stocks, ETFs, indexes, and crypto across 8 markets (New York, US OTC, Toronto, London, Frankfurt, Tokyo, Hong Kong, and Sydney), with each market's holidays and early closes. Every price stays in its listing's own currency.
 - Sessions: US stocks and ETFs show pre-market, after-hours, and overnight prices as they trade. At night, Stonks dims the closed day and joins tonight's trades at the end; the panel, rows, and bar pill all show tonight's move until pre-market starts around 04:00.
-- Prices: quotes, charts, and search come from Yahoo Finance's public endpoints, plus Robinhood for US overnight prices. Prices more than two minutes late while a market trades show "As of" and their time.
+- Prices: quotes, charts, and search come from Yahoo Finance's public endpoints, plus Robinhood for US overnight prices. Prices more than two minutes old while a market trades show "As of" and their time.
 - Interface: bar pill (sparkline, arrow, text, or icon), dropdown panel, and tiled window. Custom lists, instant search, charts from 1D to ALL, smooth or retro look in your Omarchy theme, opt-in sounds, and 16:9 chart screenshots.
 - Light: about 0.1% of one core at rest with 152 stocks. Checks closed markets less often and stops when all screens are off.
 - Scope: no portfolio tracking, price alerts, or news; never converts currencies; updates only when you ask.
 
 ## Links
 
+- [How to track stocks on Omarchy](https://getstonks.app/guide/): installation, lists, charts, overnight trading and removal.
 - [Website](https://getstonks.app/)
 - [Source and README](https://github.com/gmchande/omarchy-stonks): every feature, key, command, and endpoint
 - [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=grvc.stonks)
