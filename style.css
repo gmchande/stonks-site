@@ -400,6 +400,7 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
 
 /* One day: the panel held in view while the clock follows the scroll. */
 .day-head { padding-bottom: 0; }
+.day > .fine { margin: 28px 20px 0; text-wrap: balance; }
 .day-track { position: relative; }
 .js .day-track { height: 270vh; }
 .day-sticky {

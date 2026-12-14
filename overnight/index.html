@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What happens to a stock chart at 8 p.m.? — Stonks</title>
+<meta name="description" content="SPY went up 49 cents and its gain shrank. Two snapshots show how Stonks measures overnight trades in the Omarchy bar.">
+<link rel="canonical" href="https://getstonks.app/overnight/">
+<meta name="theme-color" content="#13141c">
+<link rel="icon" href="../img/bull-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="../img/bull-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../img/bull-256.png" sizes="256x256" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:title" content="What happens to a stock chart at 8 p.m.?">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://getstonks.app/overnight/">
+<meta property="og:description" content="SPY went up 49 cents and its gain shrank. Two snapshots show how Stonks measures overnight trades in the Omarchy bar.">
+<meta property="og:image" content="https://getstonks.app/overnight/share.png">
+<meta property="og:image:alt" content="SPY before and after 8 p.m. Its price rises from 766.23 to 766.72 as its gain falls from 0.82% to 0.18%.">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../stories.css">
+<script async src="https://plausible.io/js/pa-zHpdI1o3sHOrxWnYwOaxp.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../" aria-label="Stonks home">
+    <img class="mark" src="../img/bull.svg" width="40" height="26" alt="">
+    <span>STONKS</span>
+  </a>
+  <nav aria-label="Stonks">
+    <a href="#film">Film</a>
+    <a href="../guide/">Guide</a>
+    <a class="btn btn-small" href="../guide/#install">Install</a>
+  </nav>
+</header>
+<main>
+<article>
+  <header class="opening">
+    <p class="eyebrow">Stonks · Chart notes</p>
+    <h1>What happens to a stock chart at 8 p.m.?</h1>
+    <p>Between these two pictures of SPY on Monday evening, the price rose 49 cents. The gain in the Omarchy bar shrank from <strong>0.82%</strong> to <strong>0.18%</strong>.</p>
+  </header>
+
+  <div class="pair">
+    <figure>
+      <figcaption>7:55 p.m. · After hours</figcaption>
+      <img src="1955.webp" width="936" height="630" alt="SPY at 766.23, up 6.26 from Friday. The dashed line sits near the bottom of the chart.">
+    </figure>
+    <figure>
+      <figcaption>8:05 p.m. · Overnight</figcaption>
+      <img src="2005.webp" width="936" height="630" alt="The 8 p.m. price is 766.72, up 1.35. The dashed line has moved up through the middle of the chart.">
+    </figure>
+  </div>
+  <p class="credit">SPY in Stonks · 26 October 2026 · New York time</p>
+
+  <section class="prose">
+    <h2>The dashed line moved.</h2>
+    <p>At 7:55 p.m. in New York, the Stonks watchlist still measured SPY against Friday’s close of <strong>759.97</strong>. At 766.23, it was up 6.26.</p>
+    <p>Then the first overnight trade came in. That trade belongs to Tuesday’s session, even though it’s still Monday in New York. The starting price is now Monday’s close, <strong>765.37</strong>. At 766.72, SPY was up 1.35.</p>
+    <p>Follow the line from the left edge of each picture. A whole stretch of green has turned red. Those trades were above Friday’s close and below Monday’s.</p>
+
+    <h2>Why keep Monday on screen?</h2>
+    <p>Start a fresh chart at eight and you get a single dot. Keep Monday’s chart as it was and that dot appears to be up almost a full percent. Neither tells you much about tonight.</p>
+    <p>Stonks keeps the day in view, dims it and draws the overnight trades in bright color at the right. One dashed line runs through both. The number in the bar, the watchlist row and the chart all measure from that line.</p>
+  </section>
+
+  <figure class="later">
+    <img src="0130.webp" width="936" height="630" loading="lazy" alt="The bright overnight line ends just below the dashed line at 765.33. The earlier session is dim.">
+    <figcaption>Tuesday, 1:30 a.m. · Four cents below Monday’s close.</figcaption>
+  </figure>
+
+  <section class="prose">
+    <h2>When did that price trade?</h2>
+    <p>The second picture was taken at 8:05. Above the price it says <strong>AS OF 20:00</strong>. That’s the time on the latest five-minute bar we had. A fresh request can bring back an old price.</p>
+    <p>Stonks reads the day from Yahoo Finance and checks <a href="https://robinhood.com/us/en/support/articles/24hour-market/">Robinhood</a> for overnight trades in supported US stocks and ETFs. The clock alone can’t put a trade on the chart. If no overnight trade comes in, the day stays where it was.</p>
+    <p>If the ticker uses Yahoo’s previous close while the chart uses the close from the day that just ended, the same stock can be green in the bar and red in the panel. In Stonks the ticker <a href="https://github.com/gmchande/omarchy-stonks/blob/v1.4.6/Chart.js#L101">uses the same trading day as the chart</a>, even when the panel is closed.</p>
+    <p>At midnight the date changes. The dashed line stays put.</p>
+    <p class="source"><a href="https://github.com/gmchande/omarchy-stonks/blob/v1.4.6/Day.js#L140">See how Stonks joins the two sessions</a></p>
+  </section>
+
+  <section class="screening" aria-labelledby="film-heading">
+    <div>
+      <p class="eyebrow">15 seconds · Silent</p>
+      <h2 id="film-heading">From 3:55 p.m. to 3:50 a.m.</h2>
+      <p>Watch the list as the pointer moves back along NVIDIA’s chart. Every row follows it. Then the view switches to SPY and the clock skips ahead through the night.</p>
+      <p class="credit">Stonks 1.4.6 replaying saved prices from 26–27 October 2026 on a staged desktop.</p>
+      <a href="../themes/">See the desktop in four themes</a>
+    </div>
+    <video id="film" width="1200" height="1920" poster="nvda.webp" src="stonks.mp4" playsinline controls muted preload="none" aria-label="NVIDIA and SPY in the Omarchy bar and watchlist, from 3:55 p.m. to 3:50 a.m.">
+      <a href="stonks.mp4">Download the film</a>
+    </video>
+  </section>
+</article>
+</main>
+<footer class="foot">
+  <a href="../">Try the demo</a> · <a href="https://github.com/gmchande/omarchy-stonks#readme">README</a> · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Marketplace</a>
+</footer>
+</body>
+</html>
