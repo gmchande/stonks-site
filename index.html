@@ -54,6 +54,7 @@
   "description": "Stonks is a free stock watchlist plugin for the Omarchy 4 shell. Scroll over the stock ticker in the bar to switch stocks. Click it to see a chart and your lists. You can also follow ETFs, indexes and crypto.",
   "applicationCategory": "FinanceApplication",
   "applicationSubCategory": "Omarchy shell plugin",
+  "identifier": "grvc.stonks",
   "operatingSystem": "Linux (Omarchy 4)",
   "softwareRequirements": "Omarchy 4.0.6 or later, ready for 4.6",
   "license": "https://opensource.org/licenses/MIT",
@@ -88,8 +89,8 @@
       "acceptedAnswer": { "@type": "Answer", "text": "The ticker follows the last stock you looked at. When a US stock trades overnight, the ticker and its watchlist row show the move from the close. Click the ticker to see both prices on the chart." } },
     { "@type": "Question", "name": "How do I read the overnight chart?",
       "acceptedAnswer": { "@type": "Answer", "text": "On the 1D chart, the day fades and overnight trades appear at the end in a brighter line. The dashed line marks the close. Overnight prices are available for US stocks and ETFs that trade at night." } },
-    { "@type": "Question", "name": "Which Omarchy versions work?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Stonks runs on Omarchy 4.0.6 and later. Install it with omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable." } }
+    { "@type": "Question", "name": "Do I need Waybar to show stock prices?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. Stonks runs in the Omarchy 4 bar, which uses Quickshell. Run omarchy version in a terminal. If you have 4.0.6 or later, you can install Stonks directly." } }
   ]
 }
 </script>
@@ -268,7 +269,7 @@
     <section class="qa"><h3>Are the prices live?</h3><p>Some exchanges delay quotes. While a market trades, Stonks shows “As of” and the trade time when a price is more than two minutes old.</p></section>
     <section class="qa"><h3>What does the ticker show after the close?</h3><p>The ticker follows the last stock you looked at. When a US stock trades overnight, the ticker and its watchlist row show the move from the close. Click the ticker to see both prices on the chart.</p></section>
     <section class="qa"><h3>How do I read the overnight chart?</h3><p>On the 1D chart, the day fades and overnight trades appear at the end in a brighter line. The dashed line marks the close. Overnight prices are available for US stocks and ETFs that trade at night.</p></section>
-    <section class="qa"><h3>Which Omarchy versions work?</h3><p>Stonks runs on Omarchy 4.0.6 and later. Install it with <code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code>.</p></section>
+    <section class="qa"><h3>Do I need Waybar to show stock prices?</h3><p>No. Stonks runs in the <a href="https://omarchy.org/manual/the-top-bar/">Omarchy 4 bar</a>, which uses Quickshell. Run <code>omarchy version</code> in a terminal. If you have 4.0.6 or later, you can <a href="guide/#install">install Stonks directly</a>.</p></section>
   </div>
 </section>
 

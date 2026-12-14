@@ -45,15 +45,15 @@
     <div>
       <p class="eyebrow">Stonks · Getting started</p>
       <h1>How to track stocks on Omarchy</h1>
-      <p>Stonks is a stock watchlist plugin for the Omarchy 4 shell. It puts a ticker in the bar. Scroll over it to switch stocks. Click it to open your watchlist and chart.</p>
+      <p>Stonks is a free stock watchlist plugin for the Omarchy 4 bar. Scroll over the ticker to switch stocks. Click it to open your watchlist and chart.</p>
       <h2 id="install">Install Stonks</h2>
-      <p>You need Omarchy 4.0.6 or later and an internet connection. The plugin is free and works without an account or API key.</p>
+      <p>You need Omarchy 4.0.6 or later and an internet connection. Check your version with <code>omarchy version</code>. You don’t need a Waybar module, an account or an API key.</p>
       <div class="term" data-copy>
         <div class="term-bar"><span>TERMINAL</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
         <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code></pre>
       </div>
-      <p>Run the command in a terminal. Confirm the prompt and choose where the ticker goes. The default is the center of the bar.</p>
-      <p class="fine">Stonks runs without a sandbox. <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">See what Stonks runs</a> or <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">check the marketplace listing</a>.</p>
+      <p>Run the command in a terminal. Check that the source is <a href="https://github.com/gmchande/omarchy-stonks"><code>gmchande/omarchy-stonks</code></a> before you confirm. Choose where the ticker goes. The default is the center of the bar.</p>
+      <p class="fine">Stonks runs without a sandbox. <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">See what Stonks runs</a> or <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">check the marketplace listing for <code>grvc.stonks</code></a>.</p>
     </div>
     <figure>
       <img src="lists.png" alt="Apple’s chart with the list menu open. All holds seven symbols and US holds four." width="960" height="1616">
@@ -84,8 +84,8 @@
     <div>
       <h2>Read an overnight move</h2>
       <p>Click SPY and choose <b>1D</b>. Point along the chart to see what every stock on your list was doing at that moment. Middle-click the ticker to keep the chart open in a tiled window.</p>
-      <p>US stocks and ETFs can trade before the open, after the close and overnight. When an overnight trade comes in, the day fades and the bright line continues at the right. The dashed line marks the close.</p>
-      <p>In the recording, SPY closed at <b>718.78</b> and traded at <b>713.57</b> overnight. That’s a drop of <b>5.21</b>, or <b>0.72%</b>. The bar, the row and the chart all measure from the same close.</p>
+      <p>For US stocks and ETFs that trade overnight, Stonks shows trades from 20:00 to 04:00 New York time. The day fades and the bright line continues at the right. The dashed line marks the close.</p>
+      <p>At the end of the video, SPY’s overnight price is <b>713.57</b>. The close, <b>718.78</b>, appears just below it. That’s a drop of <b>5.21</b>, or <b>0.72%</b>. The bar, the row and the chart all measure from the same close.</p>
     </div>
     <figure>
       <video src="../watchlist.mp4#t=0.1" width="1080" height="1440" controls playsinline muted preload="metadata" aria-label="Switching from Apple to SPY and reading its overnight change"></video>
