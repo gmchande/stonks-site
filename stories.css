@@ -25,8 +25,7 @@ figcaption { padding: 14px 0; }
 .screening .credit { text-align: left; }
 video { max-width: min(390px,50vh); margin: auto; }
 .gallery { padding: 12px 0 32px; }
-.gallery figcaption { text-align: left; display: flex; align-items: baseline; gap: .6em; flex-wrap: wrap; padding: 20px 0 0; }
-.gallery figcaption a { margin-left: auto; }
+.gallery figcaption { text-align: left; padding: 20px 0 0; }
 .gallery figure > a { display: block; cursor: zoom-in; }
 .end { margin: 42px auto 66px; }
 @media (max-width: 760px) {
@@ -40,4 +39,3 @@ video { max-width: min(390px,50vh); margin: auto; }
   .credit, figcaption { font-size: 13px; }
 }
 @media (max-width: 459px) { .brand span { display: none; } }
-@media (max-width: 380px) { .gallery figcaption a { margin-left: 0; flex-basis: 100%; } }

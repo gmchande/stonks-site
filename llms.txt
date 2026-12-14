@@ -14,7 +14,7 @@
 ## Links
 
 - [Reading an overnight stock chart](https://getstonks.app/overnight/) follows SPY across two sessions.
-- [Stonks in four Omarchy themes](https://getstonks.app/themes/) includes matching wallpapers.
+- [Stonks in four Omarchy themes](https://getstonks.app/themes/) shows the same NVIDIA chart on four desktops.
 
 - [How to track stocks on Omarchy](https://getstonks.app/guide/): installation, lists, charts, overnight trading and removal.
 - [Website](https://getstonks.app/)
