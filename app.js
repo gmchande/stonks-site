@@ -942,7 +942,7 @@
       html = t ? Cells.spriteSVG(Cells.sprite(t === "up", false), 2, color) : "";
     }
     const day = form === "sparkline" ? Market.dayAt(s, HERO_CLOCK) : null;
-    const label = `Stonks' pill as ${{ sparkline: "a sparkline", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}, made-up prices: ${s.sym} ${signed(q.pct, false, "%")}. Click for the chart and watchlist. Right-click to switch style.`;
+    const label = `Stonks ticker with ${{ sparkline: "a sparkline", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}. Demo change for ${s.sym}, ${signed(q.pct, false, "%")}. Click for the chart and watchlist. Right-click to switch style.`;
     for (const pill of pills) {
       pill.innerHTML = html;
       pill.setAttribute("aria-label", label);
@@ -1007,7 +1007,7 @@
     try { await next.decode(); } catch { /* shown below as it loads */ }
     if (src !== themeSrc(theme[0], Look.value)) return; // a later choice won
     themeImg.src = src;
-    themeImg.alt = `Stonks' panel in ${look}, in the ${name} theme: the price, the day's chart, and the list.`;
+    themeImg.alt = `The ${name} theme with the ${look} chart and watchlist.`;
     themeGround.style.backgroundColor = ground;
     themeCap.textContent = `${name}, ${look}.`;
   }
@@ -1150,8 +1150,8 @@
 
   function paintSoundState() {
     if (!Sound.on) soundState.textContent = "Sound is off. Click the speaker to turn it on.";
-    else if (!Sound.heard) soundState.textContent = "Sound is on. It starts with your first click or key on this page.";
-    else soundState.textContent = `Sound is on, in ${Look.value}'s voice. Press s to hear the other look.`;
+    else if (!Sound.heard) soundState.textContent = "Click or press a key to hear the sounds.";
+    else soundState.textContent = `Press s to hear ${Look.retro ? 'Smooth' : 'Retro'} instead.`;
   }
   Sound.onChange(paintSoundState);
   Look.on(() => { stripTo(-1); paintSoundState(); });

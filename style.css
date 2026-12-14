@@ -251,7 +251,8 @@ html:has(#recording[open]) { overflow: hidden; }
 .listing { margin: 14px 0 8px; letter-spacing: 0.12em; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .listing b { color: var(--fg); font-size: 15px; font-weight: 400; letter-spacing: 0.04em; margin-right: 8px; }
 .hero-row { display: flex; justify-content: space-between; align-items: flex-end; min-height: 62px; gap: 12px; }
-.price { line-height: 0; color: var(--fg); }
+.price { min-width: 0; line-height: 0; color: var(--fg); }
+.price svg { max-width: 100%; height: auto; }
 .price .smooth-price { font: 700 52px/1 var(--mono); letter-spacing: -0.02em; display: block; }
 .change { border: 0; background: none; padding: 0; font: 400 28px/1 var(--mono); cursor: pointer; white-space: nowrap; }
 .change:disabled { cursor: default; }

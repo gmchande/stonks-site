@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stonks — Stock Watchlist for Omarchy</title>
-<meta name="description" content="Track stocks, ETFs, indexes and crypto in the Omarchy bar. Stonks is a free watchlist plugin with charts and overnight US prices. No account or API key.">
+<meta name="description" content="Stonks puts a free stock watchlist in your Omarchy bar. Follow stocks, ETFs, indexes and crypto, and see how US stocks move overnight.">
 <link rel="canonical" href="https://getstonks.app/">
 <meta name="google-site-verification" content="RWlG5y9dyiErKasMJu4I0oOlpEoUKIALve-nE-QxIWU" />
 <meta name="msvalidate.01" content="CF843C41D7CF92467F3ABAC5566A97DD" />
@@ -19,7 +19,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stonks">
 <meta property="og:title" content="Stonks — Stock Watchlist for Omarchy">
-<meta property="og:description" content="Track stocks, ETFs, indexes and crypto in the Omarchy bar. Stonks is a free watchlist plugin with charts and overnight US prices. No account or API key.">
+<meta property="og:description" content="Stonks puts a free stock watchlist in your Omarchy bar. Follow stocks, ETFs, indexes and crypto, and see how US stocks move overnight.">
 <meta property="og:url" content="https://getstonks.app/">
 <meta property="og:image" content="https://getstonks.app/share.png">
 <meta property="og:image:width" content="3200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. The watchlist shows NVIDIA between Apple and SPY, beside its chart at 216.57 after hours.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Stonks — Stock Watchlist for Omarchy">
-<meta name="twitter:description" content="Track stocks, ETFs, indexes and crypto in the Omarchy bar. Stonks is a free watchlist plugin with charts and overnight US prices. No account or API key.">
+<meta name="twitter:description" content="Stonks puts a free stock watchlist in your Omarchy bar. Follow stocks, ETFs, indexes and crypto, and see how US stocks move overnight.">
 <meta name="twitter:image" content="https://getstonks.app/share.png">
 <meta name="twitter:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. The watchlist shows NVIDIA between Apple and SPY, beside its chart at 216.57 after hours.">
 
@@ -51,7 +51,7 @@
   "name": "Stonks",
   "url": "https://getstonks.app/",
   "image": "https://getstonks.app/share.png",
-  "description": "Stonks is a free stock watchlist plugin for the Omarchy 4 shell. Scroll over the stock ticker in the bar to switch stocks. Click it to see a chart and your lists. You can also follow ETFs, indexes and crypto.",
+  "description": "Stonks is a free stock watchlist plugin for Omarchy 4. Click the ticker in your bar to see a chart and your watchlist. You can follow stocks, ETFs, indexes and crypto.",
   "applicationCategory": "FinanceApplication",
   "applicationSubCategory": "Omarchy shell plugin",
   "identifier": "grvc.stonks",
@@ -76,19 +76,19 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "What is Stonks?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Stonks is a free stock watchlist plugin for the Omarchy 4 shell. Scroll over the stock ticker in the bar to switch stocks. Click it to see a chart and your lists. You can also follow ETFs, indexes and crypto." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Stonks is a free stock watchlist plugin for Omarchy 4. Click the ticker in your bar to see a chart and your watchlist. You can follow stocks, ETFs, indexes and crypto." } },
     { "@type": "Question", "name": "Can I keep stocks and ETFs in separate lists?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Right-click a symbol, pick Choose lists… and select New list… to start a list with it. All keeps every symbol you follow." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Right-click SPY and pick “Choose lists…” then “New list…” to start an ETF list. SPY stays in “All” too." } },
     { "@type": "Question", "name": "Can I follow London and US stocks together?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Each price keeps its listing’s currency. For example, 3,580 PENCE in London means £35.80. US stocks show prices in dollars." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can put Shell and Apple side by side. Shell’s London listing shows pence and Apple’s US listing shows dollars. Stonks never converts a price." } },
     { "@type": "Question", "name": "Does Stonks need an API key?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. You can follow prices without an account or API key. Yahoo Finance supplies quotes, charts and search results. Robinhood supplies overnight trades for US stocks and ETFs." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "No. You don’t need an account either." } },
     { "@type": "Question", "name": "Are the prices live?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Some exchanges delay quotes. While a market trades, Stonks shows “As of” and the trade time when a price is more than two minutes old." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Some exchanges delay quotes. If a price is more than two minutes old while the market is open, you’ll see “As of” and the time of the last trade." } },
     { "@type": "Question", "name": "What does the ticker show after the close?",
-      "acceptedAnswer": { "@type": "Answer", "text": "The ticker follows the last stock you looked at. When a US stock trades overnight, the ticker and its watchlist row show the move from the close. Click the ticker to see both prices on the chart." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "It follows the last stock you looked at. If it trades overnight, the ticker shows how much it’s moved since the close. Click to see both prices." } },
     { "@type": "Question", "name": "How do I read the overnight chart?",
-      "acceptedAnswer": { "@type": "Answer", "text": "On the 1D chart, the day fades and overnight trades appear at the end in a brighter line. The dashed line marks the close. Overnight prices are available for US stocks and ETFs that trade at night." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Choose 1D. The dashed line marks the close. The bright line on the right shows overnight trades. Above the dashed line, the stock is up for the night. Below it, the stock is down." } },
     { "@type": "Question", "name": "Do I need Waybar to show stock prices?",
       "acceptedAnswer": { "@type": "Answer", "text": "No. Stonks runs in the Omarchy 4 bar, which uses Quickshell. Run omarchy version in a terminal. If you have 4.0.6 or later, you can install Stonks directly." } }
   ]
@@ -126,7 +126,7 @@
         </div>
         <button type="button" class="pill" aria-controls="demo"></button>
       </div>
-      <p class="answer">Scroll over the ticker to switch stocks. Click it for the chart and your watchlist. The plugin is free. No account or API key needed.</p>
+      <p class="answer">Scroll over the ticker to switch stocks. Click it to see your watchlist and chart. Stonks is free and works without an account or API key.</p>
       <button type="button" class="watch" aria-haspopup="dialog" aria-controls="recording">
         <span aria-hidden="true">▶</span> Watch SPY overnight <span class="duration">12s</span>
       </button>
@@ -134,13 +134,13 @@
         <div class="term-bar"><span>INSTALL</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
         <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code><span class="cursor" aria-hidden="true"></span></pre>
       </div>
-      <p class="fine">Omarchy 4.0.6 or later · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Check marketplace verification</a></p>
+      <p class="fine">Omarchy 4.0.6 or later · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Check the marketplace listing</a></p>
     </div>
 
     <figure class="demo-wrap">
       <div class="demo-tag" aria-hidden="true">DEMO · MADE-UP PRICES</div>
       <div class="popup" id="demo" role="group" aria-label="A demo of Stonks' panel, with made-up symbols and prices"></div>
-      <figcaption>Point along the chart to see earlier prices. Click the bull or bear to replay, or press <kbd>?</kbd> for keys.</figcaption>
+      <figcaption>Move along the chart and watch the prices in your list change. Click the bull or bear to replay the day. Press <kbd>?</kbd> for shortcuts.</figcaption>
     </figure>
   </div>
   <canvas class="skyline" aria-hidden="true"></canvas>
@@ -148,8 +148,8 @@
 
 <section class="stage" id="bar">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="1" data-cell="6" aria-hidden="true"></span><span class="sr">1</span></p>
-  <h2>A pill in your bar.</h2>
-  <p class="wide">Right-click the ticker to change its style. In Omarchy, middle-click it to keep the chart open in a tiled window.</p>
+  <h2>Choose what goes in the bar</h2>
+  <p class="wide">Try the four styles below. In Omarchy, right-click the ticker to change its style or middle-click to keep the chart open in a window.</p>
   <div class="bar-demo">
     <div class="fake-bar" aria-hidden="true">
       <span class="ws"><b>1</b><i>2</i><i>3</i><i>4</i></span>
@@ -157,7 +157,7 @@
     </div>
     <button type="button" class="pill" aria-controls="demo"></button>
   </div>
-  <div class="forms" role="group" aria-label="What the pill shows">
+  <div class="forms" role="group" aria-label="Ticker style">
     <button type="button" data-form="sparkline">Sparkline</button>
     <button type="button" data-form="arrow">Arrow</button>
     <button type="button" data-form="text">Text</button>
@@ -168,8 +168,8 @@
 <section class="day" id="day" aria-labelledby="day-title">
   <div class="stage day-head">
     <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="2" data-cell="6" aria-hidden="true"></span><span class="sr">2</span></p>
-    <h2 id="day-title">From pre-market through the night.</h2>
-    <p class="note day-hint">Scroll through a made-up New York day and night, or <a href="#themes">skip it</a>. Once night trading starts, the closed day dims and tonight joins at its end.</p>
+    <h2 id="day-title">Before the open, after the close</h2>
+    <p class="note day-hint">Scroll through a trading day in New York. When the first overnight trade comes in, the day fades and a bright line picks up where it left off. <a href="#themes">Skip to themes</a></p>
   </div>
   <div class="day-track">
     <div class="day-sticky">
@@ -188,8 +188,8 @@
 
 <section class="stage" id="themes">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="3" data-cell="6" aria-hidden="true"></span><span class="sr">3</span></p>
-  <h2>Smooth or retro, in your theme.</h2>
-  <p class="wide">Smooth uses plain digits and a line chart; retro draws block digits and pixel columns. Both follow your Omarchy theme's green and red, on light themes too.</p>
+  <h2>Smooth or retro?</h2>
+  <p class="wide">Pick your Omarchy theme, then try the same chart in Smooth and Retro.</p>
   <div class="select">
     <div class="picker">
       <p class="pick-title">LOOK</p>
@@ -197,15 +197,15 @@
         <button type="button" data-look="smooth">Smooth</button>
         <button type="button" data-look="retro">Retro</button>
       </div>
-      <p class="note keys-only">Press <kbd>s</kbd> anywhere on this page to switch, as in Stonks.</p>
+      <p class="note keys-only">Press <kbd>s</kbd> to switch between the two, here or in Stonks.</p>
       <p class="pick-title">DARK THEMES</p>
       <div class="chips" data-group="dark" role="group" aria-label="Dark themes"></div>
       <p class="pick-title">LIGHT THEMES</p>
       <div class="chips" data-group="light" role="group" aria-label="Light themes"></div>
-      <p class="fine"><a href="themes/">Four desktops and their wallpapers</a></p>
+      <p class="fine"><a href="themes/">Download the wallpapers</a></p>
     </div>
     <figure class="theme-shot">
-      <div class="theme-ground"><img src="img/themes/tokyo-night-retro.webp" alt="Stonks' panel in retro, in the Tokyo Night theme: the price, the day's chart, and the list." width="944" height="1364" loading="lazy"></div>
+      <div class="theme-ground"><img src="img/themes/tokyo-night-retro.webp" alt="The Tokyo Night theme with the retro chart and watchlist." width="944" height="1364" loading="lazy"></div>
       <figcaption>Tokyo Night, retro.</figcaption>
     </figure>
   </div>
@@ -213,11 +213,11 @@
 
 <section class="stage" id="craft">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="4" data-cell="6" aria-hidden="true"></span><span class="sr">4</span></p>
-  <h2>Hear it, or share it.</h2>
+  <h2>Sound and screenshots</h2>
   <div class="craft-grid">
     <div class="craft-col" id="sound">
-      <h3>A chart you can hear</h3>
-      <p class="craft-copy">Opt-in sounds in smooth or retro's voice: chart chimes as you scrub, a soft bell at the open and close, and a shutter click on screenshots.</p>
+      <h3>Play it by ear</h3>
+      <p class="craft-copy">Turn on sound and run your pointer along the chart. As the price climbs, so do the notes. Try the opening bell below.</p>
       <div class="sound-test">
         <div class="demo-tag" aria-hidden="true">MADE-UP PRICES</div>
         <canvas class="chimes" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="A made-up day's chart. Point along it, or press the left and right arrows, to hear its chimes."></canvas>
@@ -233,11 +233,11 @@
       </div>
     </div>
     <div class="craft-col" id="screenshot">
-      <h3>Charts sized to post</h3>
-      <p class="craft-copy">Click the camera for a 16:9 chart screenshot, saved with Omarchy's screenshots and copied to your clipboard. Your list stays out.</p>
+      <h3>Share just the chart</h3>
+      <p class="craft-copy">Click the camera to copy the chart without your watchlist. Paste it wherever you like. You’ll also find a 16:9 copy in your screenshots folder.</p>
       <figure class="share-shot">
-        <img data-look-src="img/screenshot-{look}.webp" src="img/screenshot-retro.webp" width="2400" height="1350" loading="lazy" alt="A screenshot Stonks made, in retro: SPY at 777.56 USD at 14:55 New York time on Wednesday 7 October 2026, down 0.20% from Tuesday's close of 779.09. The day's chart runs from the pre-market at 04:00 to 14:55.">
-        <figcaption>Real past SPY prices, captured by Stonks.</figcaption>
+        <img data-look-src="img/screenshot-{look}.webp" src="img/screenshot-retro.webp" width="2400" height="1350" loading="lazy" alt="A retro chart of SPY at 777.56 USD, down 0.20% from Tuesday’s close of 779.09. The chart starts at 4 a.m. and ends at 2:55 p.m.">
+        <figcaption>SPY at 2:55 p.m. in New York on 7 October 2026.</figcaption>
       </figure>
     </div>
   </div>
@@ -245,32 +245,32 @@
 
 <section class="stage" id="label">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="5" data-cell="6" aria-hidden="true"></span><span class="sr">5</span></p>
-  <h2>What's in the cartridge.</h2>
+  <h2>A few details before you install</h2>
   <div class="cart">
     <ul class="label-list">
-      <li>Real prices from Yahoo Finance and Robinhood, in each listing's currency and exchange time. Delayed quotes say "As of" and their time.</li>
-      <li>Stocks, ETFs, indexes, and crypto across 8 markets, with holidays and early closes for New York, US OTC, Toronto, London, Frankfurt, Tokyo, Hong Kong, and Sydney.</li>
-      <li>Charts from 1D to ALL, custom lists, instant search, and a tiled window alongside the bar panel.</li>
-      <li>With 152 stocks, one screen and the panel closed, Stonks uses about 0.1% of one core. It stops fetching prices when all screens are off.</li>
-      <li>Everything Stonks needs comes with Omarchy. The <a href="https://github.com/gmchande/omarchy-stonks#readme">README</a> lists every key, command, and site it talks to.</li>
+      <li>Omarchy comes with everything Stonks needs. When a new version of Stonks is ready, you decide whether to install it.</li>
+      <li>Yahoo Finance supplies quotes and charts. Robinhood supplies overnight trades for US stocks and ETFs. Stonks shows each price in its original currency.</li>
+      <li>Stonks knows the holidays and early closes in New York, Toronto, London, Frankfurt, Tokyo, Hong Kong and Sydney, and on US over-the-counter markets.</li>
+      <li>In a test with 152 stocks, one screen and the panel closed, Stonks used about 0.1% of one CPU core. It stops checking prices when all your screens are off.</li>
+      <li>Like other Omarchy plugins, Stonks runs without a sandbox. <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">See which commands it runs and which sites it contacts.</a></li>
     </ul>
     <div class="not-label">
-      <p class="not-title">NOT IN THE CARTRIDGE</p>
-      <p>Stonks skips holdings, price alerts, and news. It never converts a price into another currency, and never updates on its own.</p>
+      <p class="not-title">WHAT STONKS LEAVES OUT</p>
+      <p>You don’t have to own a stock to follow it. Stonks never asks what you paid or how many shares you hold. It skips news and price alerts.</p>
     </div>
   </div>
 </section>
 
 <section class="stage stage-faq" id="faq">
-  <h2>Quick answers.</h2>
+  <h2>Questions about Stonks</h2>
   <div class="faq">
-    <section class="qa"><h3>What is Stonks?</h3><p>Stonks is a free stock watchlist plugin for the Omarchy 4 shell. Scroll over the stock ticker in the bar to switch stocks. Click it to see a chart and your lists. You can also follow ETFs, indexes and crypto.</p></section>
-    <section class="qa"><h3>Can I keep stocks and ETFs in separate lists?</h3><p>Yes. Right-click a symbol, pick Choose lists… and select New list… to start a list with it. All keeps every symbol you follow.</p></section>
-    <section class="qa"><h3>Can I follow London and US stocks together?</h3><p>Yes. Each price keeps its listing’s currency. For example, 3,580 PENCE in London means £35.80. US stocks show prices in dollars.</p></section>
-    <section class="qa"><h3>Does Stonks need an API key?</h3><p>No. You can follow prices without an account or API key. Yahoo Finance supplies quotes, charts and search results. Robinhood supplies overnight trades for US stocks and ETFs.</p></section>
-    <section class="qa"><h3>Are the prices live?</h3><p>Some exchanges delay quotes. While a market trades, Stonks shows “As of” and the trade time when a price is more than two minutes old.</p></section>
-    <section class="qa"><h3>What does the ticker show after the close?</h3><p>The ticker follows the last stock you looked at. When a US stock trades overnight, the ticker and its watchlist row show the move from the close. Click the ticker to see both prices on the chart.</p></section>
-    <section class="qa"><h3>How do I read the overnight chart?</h3><p>On the 1D chart, the day fades and overnight trades appear at the end in a brighter line. The dashed line marks the close. Overnight prices are available for US stocks and ETFs that trade at night.</p></section>
+    <section class="qa"><h3>What is Stonks?</h3><p>Stonks is a free stock watchlist plugin for Omarchy 4. Click the ticker in your bar to see a chart and your watchlist. You can follow stocks, ETFs, indexes and crypto.</p></section>
+    <section class="qa"><h3>Can I keep stocks and ETFs in separate lists?</h3><p>Yes. Right-click SPY and pick “Choose lists…” then “New list…” to start an ETF list. SPY stays in “All” too.</p></section>
+    <section class="qa"><h3>Can I follow London and US stocks together?</h3><p>Yes. You can put Shell and Apple side by side. Shell’s London listing shows pence and Apple’s US listing shows dollars. Stonks never converts a price.</p></section>
+    <section class="qa"><h3>Does Stonks need an API key?</h3><p>No. You don’t need an account either.</p></section>
+    <section class="qa"><h3>Are the prices live?</h3><p>Some exchanges delay quotes. If a price is more than two minutes old while the market is open, you’ll see “As of” and the time of the last trade.</p></section>
+    <section class="qa"><h3>What does the ticker show after the close?</h3><p>It follows the last stock you looked at. If it trades overnight, the ticker shows how much it’s moved since the close. Click to see both prices.</p></section>
+    <section class="qa"><h3>How do I read the overnight chart?</h3><p>Choose 1D. The dashed line marks the close. The bright line on the right shows overnight trades. Above the dashed line, the stock is up for the night. Below it, the stock is down.</p></section>
     <section class="qa"><h3>Do I need Waybar to show stock prices?</h3><p>No. Stonks runs in the <a href="https://omarchy.org/manual/the-top-bar/">Omarchy 4 bar</a>, which uses Quickshell. Run <code>omarchy version</code> in a terminal. If you have 4.0.6 or later, you can <a href="guide/#install">install Stonks directly</a>.</p></section>
   </div>
 </section>
@@ -279,29 +279,29 @@
   <div class="cabinet">
     <span class="sprite" data-sprite="bull" aria-hidden="true"></span>
     <div class="finale-mid">
-      <h2 class="freeplay"><span class="blocks" data-text="FREE PLAY" data-cell="10" aria-hidden="true"></span><span class="sr">Free play: install Stonks</span></h2>
-      <p class="coin">No account, no API key. Free and open source under the MIT license.</p>
+      <h2 class="freeplay"><span class="blocks" data-text="INSTALL" data-cell="10" aria-hidden="true"></span><span class="sr">Install Stonks</span></h2>
+      <p class="coin">Stonks is free and open source.</p>
     </div>
     <span class="sprite" data-sprite="bear" aria-hidden="true"></span>
   </div>
   <div class="term" data-copy>
-    <div class="term-bar"><span>INSTALL · OMARCHY 4.6 READY (4.0.6+)</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
+    <div class="term-bar"><span>OMARCHY 4.0.6+</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
     <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code></pre>
   </div>
   <ol class="steps">
-    <li>Confirm the plugin prompt.</li>
-    <li>Pick where to put the pill in your bar.</li>
-    <li>Click the pill.</li>
+    <li>Run the command in a terminal and confirm the installation.</li>
+    <li>Choose where the ticker goes in your bar.</li>
+    <li>Click the ticker to open your watchlist.</li>
   </ol>
   <p class="fine center"><a href="guide/">Set up your first watchlist</a></p>
-  <p class="fine center">Want to read the code first? Leave off <code class="nw">--enable</code>, then run <code>omarchy plugin enable grvc.stonks</code> when you're ready.</p>
+  <p class="fine center">To inspect the code before you enable Stonks, leave off <code class="nw">--enable</code>, then run <code>omarchy plugin enable grvc.stonks</code> when you're ready.</p>
 </section>
 
 </main>
 
 <footer class="foot">
   <p><a href="https://github.com/gmchande/omarchy-stonks">GitHub</a> · <a href="https://github.com/gmchande/omarchy-stonks#readme">README</a> · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Marketplace</a> · <a href="https://github.com/gmchande/omarchy-stonks/issues/new?template=bug.yml">Report a bug</a></p>
-  <p>Made by Gaurav Chande under the MIT license. Not investment advice, and not affiliated with Yahoo or Robinhood. Demo prices are made up.</p>
+  <p>Made by Gaurav Chande under the MIT license. Not investment advice, and not affiliated with Yahoo or Robinhood. The interactive demo uses made-up prices.</p>
 </footer>
 
 <dialog id="recording" aria-labelledby="recording-title" closedby="any">
