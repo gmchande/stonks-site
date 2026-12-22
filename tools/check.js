@@ -1,7 +1,7 @@
 // Checks what search engines, answer engines, and link cards read from the
 // page against what a person reads on it: node tools/check.js
 // - the FAQPage JSON-LD says exactly what the FAQ on the page says;
-// - the app's JSON-LD description is the page's "What is Stonks?" answer;
+// - the app's JSON-LD description is the introduction beside the demo;
 // - the site's address is the same in every file that names it, and a
 //   custom domain's CNAME names its host;
 // - nothing loads over plain HTTP, which a .app domain refuses;
@@ -25,8 +25,9 @@ const faq = ld.find((d) => d["@type"] === "FAQPage");
 if (!app) fail("no SoftwareApplication JSON-LD");
 if (!faq) fail("no FAQPage JSON-LD");
 
-const shown = [...html.matchAll(/<section class="qa"><h3>([\s\S]*?)<\/h3><p>([\s\S]*?)<\/p><\/section>/g)]
+const shown = [...html.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map((m) => ({ q: text(m[1]), a: text(m[2]) }));
+if (!shown.length || shown.length !== (html.match(/<summary>/g) || []).length) fail("Check the FAQ markup");
 const told = faq ? faq.mainEntity.map((e) => ({ q: e.name, a: e.acceptedAnswer.text })) : [];
 if (shown.length !== told.length) fail(`the page asks ${shown.length} questions, the JSON-LD ${told.length}`);
 shown.forEach((s, i) => {
@@ -34,8 +35,8 @@ shown.forEach((s, i) => {
   if (s.q !== t.q) fail(`question ${i + 1}: page "${s.q}", JSON-LD "${t.q}"`);
   if (s.a !== t.a) fail(`answer ${i + 1}: page "${s.a}", JSON-LD "${t.a}"`);
 });
-const what = shown.find((s) => s.q === "What is Stonks?");
-if (app && what && app.description !== what.a) fail("the SoftwareApplication description isn't the page's answer to What is Stonks?");
+const intro = html.match(/<p class="answer">([\s\S]*?)<\/p>/);
+if (!intro || app?.description !== text(intro[1])) fail("The SoftwareApplication description differs from the introduction");
 
 const canonical = (html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
 if (!canonical) fail("no canonical link");
@@ -48,8 +49,9 @@ for (const [file, body] of Object.entries(addressed)) {
 }
 const install = app?.potentialAction?.description;
 for (const [file, page] of [["index.html", html], ["guide/index.html", guide]]) {
-  const commands = [...page.matchAll(/<pre>.*?<code>(omarchy plugin add .*?)<\/code>/g)];
-  if (!commands.length || commands.some((m) => text(m[1]) !== install)) fail(file + " disagrees with the published install command");
+  const boxes = page.split(/<div\b[^>]*\bdata-copy\b[^>]*>/).slice(1);
+  const commands = boxes.map(box => text(box.match(/<code>(.*?)<\/code>/s)?.[1] ?? ""));
+  if (!commands.length || commands.some(command => command !== install)) fail(file + " disagrees with the published install command");
 }
 
 const pages = ["index.html", "guide/index.html", "overnight/index.html", "themes/index.html"];

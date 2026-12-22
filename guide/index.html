@@ -45,15 +45,18 @@
     <div>
       <p class="eyebrow">Stonks · Getting started</p>
       <h1>How to track stocks on Omarchy</h1>
-      <p>Once you’ve installed Stonks, click the ticker in your bar to open your watchlist. Middle-click if you’d like to keep it open in a tiled window.</p>
       <h2 id="install">Install Stonks</h2>
-      <p>Stonks runs on Omarchy 4.0.6 or later (<code>omarchy version</code>) and needs no account or API key.</p>
+      <p>You’ll need Omarchy 4.0.6 or later. No account or API key.</p>
       <div class="term" data-copy>
         <div class="term-bar"><span>TERMINAL</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
         <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code></pre>
       </div>
-      <p>Before you confirm, check that Omarchy lists <a href="https://github.com/gmchande/omarchy-stonks"><code>gmchande/omarchy-stonks</code></a> as the source. Omarchy puts the ticker in the center of the bar by default, but you can choose another spot.</p>
-      <p class="fine">Stonks runs without a sandbox. <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">See which commands it runs</a> or <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">check the marketplace listing for <code>grvc.stonks</code></a>.</p>
+      <p>Check that Omarchy lists <a href="https://github.com/gmchande/omarchy-stonks"><code>gmchande/omarchy-stonks</code></a> as the source, then choose where the ticker goes in your bar.</p>
+      <details class="fine">
+        <summary>Check the code before you enable Stonks</summary>
+        <p>Stonks runs without a sandbox. Leave off <code class="nw">--enable</code> and say no when Omarchy offers to enable the plugin. You can <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">check the commands and sites it uses</a> and <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">see the marketplace listing</a>.</p>
+        <p>When you’re ready, run <code>omarchy plugin enable grvc.stonks</code>.</p>
+      </details>
     </div>
     <figure>
       <img src="lists.png" alt="Apple’s chart with the list menu open. All holds seven symbols and US holds four." width="960" height="1616">
@@ -64,7 +67,7 @@
   <section class="chapter" id="lists">
     <div>
       <h2>Make the watchlist yours</h2>
-      <p>Stonks starts with NVDA, AAPL, MSFT, SPY and TSLA. Use <b>+ Find or add a symbol</b> to search for stocks, ETFs, indexes and crypto by name or symbol.</p>
+      <p>Click the ticker to open your watchlist, then <b>+ Find or add a symbol</b> to search by name or symbol.</p>
       <p>A symbol can belong to several lists. To start one for ETFs, right-click SPY, pick <b>Choose lists…</b> and then <b>New list…</b>. Click the list name below the chart to switch lists.</p>
       <p>If you remove a symbol from <b>All</b>, it disappears from every list. You have five seconds to click <b>Undo</b>.</p>
     </div>

@@ -11,7 +11,7 @@ h1, h2 { text-wrap: balance; color: var(--fg); letter-spacing: -.045em; }
 h1 { font-size: clamp(36px, 4.4vw, 56px); line-height: 1.1; margin: 0 0 24px; }
 h2 { font-size: clamp(24px, 2.5vw, 30px); }
 h3 { color: var(--fg); margin: 0; font-size: 17px; }
-#install { margin-top: 44px; }
+details summary { padding-block: 12px; }
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
 b { color: var(--fg); }
@@ -28,7 +28,6 @@ dd { margin: 0; white-space: nowrap; }
 @media (max-width: 840px) {
   main { max-width: 632px; padding: 0 18px; }
   .chapter, .maintenance { grid-template-columns: minmax(0, 1fr); padding: 40px 0; gap: 32px; }
-  #install { margin-top: 32px; }
   aside { padding-left: 16px; }
 }
 @media (max-width: 459px) { .brand span { display: none; } }

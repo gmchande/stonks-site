@@ -116,7 +116,7 @@ button:not(:disabled):active, a:active { opacity: 0.7; }
   font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
 }
 .eyebrow { margin: 0 0 28px; }
-.eyebrow, .lead, h2, .qa h3 { text-wrap: balance; }
+.eyebrow, .lead, h2, .maker blockquote { text-wrap: balance; }
 .wordmark { margin: 0 0 32px; }
 /* The script draws the block letters; their room is kept before it runs,
    so nothing under them moves as they appear. */
@@ -427,7 +427,6 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
 .craft-col { display: flex; flex-direction: column; }
 .craft-col h3 { margin: 0 0 10px; font-size: 20px; color: var(--fg); letter-spacing: -0.01em; }
 .craft-copy { margin: 0 0 20px; font-size: 15px; color: var(--text); min-height: 4.8em; }
-.stage-faq { padding-top: 72px; }
 
 .select { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 48px; margin-top: 36px; align-items: start; }
 .pick-title { margin: 22px 0 10px; font-size: 12px; letter-spacing: 0.16em; color: var(--muted); }
@@ -463,11 +462,6 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
 .share-shot figcaption { margin-top: 14px; font-size: 13px; color: var(--muted); }
 @media (hover: none) { .keys-only { display: none; } }
 
-.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin-top: 16px; }
-.qa { padding: 14px 0; }
-.qa h3 { margin: 0 0 8px; font-size: 16px; color: var(--fg); }
-.qa p { margin: 0; }
-
 .finale { max-width: 880px; margin: 0 auto; padding: 120px 24px 40px; }
 .cabinet { display: flex; align-items: center; justify-content: center; gap: 36px; margin-bottom: 36px; }
 .finale-mid { text-align: center; }
@@ -476,15 +470,22 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
 .coin { margin: 0; color: var(--fg); letter-spacing: 0.08em; }
 .sprite { image-rendering: pixelated; flex: none; }
 .finale .term { margin: 0 auto 24px; }
-.steps { max-width: 640px; margin: 0 auto 18px; padding: 0; list-style: none; counter-reset: s; }
-.steps li { counter-increment: s; position: relative; padding: 8px 0 8px 44px; color: var(--fg); }
-.steps li::before {
-  content: counter(s); position: absolute; left: 0; top: 7px; width: 28px; height: 28px;
-  display: grid; place-items: center; background: var(--raise); color: var(--fg); font-weight: 700; font-size: 14px;
-}
 .finale .fine { max-width: 640px; margin: 0 auto; }
 
-.foot { border-top: 1px solid var(--line); padding: 28px 24px 48px; text-align: center; font-size: 13px; color: var(--muted); }
+summary { color: var(--fg); cursor: pointer; }
+summary::marker { color: var(--accent); }
+@media (hover: hover) { summary:hover { color: var(--accent); } }
+#faq { max-width: 688px; margin: 0 auto; padding: 0 24px; }
+#faq details { border-top: 1px solid var(--line); }
+#faq details:last-child { border-bottom: 1px solid var(--line); }
+#faq summary { padding: 16px 0; font-weight: 700; }
+#faq p { margin: 6px 0 18px; font-size: 15px; }
+.maker { max-width: 600px; margin: 72px auto; padding: 0 24px; text-align: center; }
+.maker blockquote { margin: 0; color: var(--fg); font-size: 17px; }
+.maker figcaption { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; font-size: 14px; }
+.maker img { image-rendering: pixelated; }
+
+.foot { border-top: 1px solid var(--line); padding: 28px 16px 48px; text-align: center; font-size: 13px; color: var(--muted); }
 .foot p { margin: 6px 0; }
 
 /* A finger needs more room than these controls draw. Each keeps its size
@@ -495,7 +496,7 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
   .topbar nav, .brand { align-self: stretch; }
   .topbar nav { align-items: stretch; }
   .topbar nav .btn { align-self: center; }
-  .topbar nav a:not(.btn) { display: flex; align-items: center; }
+  .topbar nav a { display: flex; align-items: center; }
   .speaker { position: relative; height: auto; }
   .speaker::before { content: ""; position: absolute; inset: 0 -6px; }
   .btn-small, .copy, .animal, .change, .ranges button, .pop-foot .add { position: relative; }
@@ -572,7 +573,6 @@ h2 { font-size: 36px; line-height: 1.15; color: var(--fg); margin: 0 0 20px; let
   .pill { top: 26px; font-size: 16px; height: 38px; padding: 0 10px; left: auto; right: 0; transform: translateY(-50%); }
   .pill .arrow { font-size: 16px; }
   .hero-bar { margin: 0 0 20px; }
-  .faq { grid-template-columns: 1fr; }
   .day-sticky { padding: 12px 12px 16px; gap: 14px; }
   .popup.compact .chart { height: 170px; }
   .theme-ground { padding: 10px; }
