@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What happens to a stock chart at 8 p.m.? — Stonks</title>
-<meta name="description" content="SPY went up 49 cents and its gain shrank. Two snapshots show how Stonks measures overnight trades in the Omarchy bar.">
+<title>How Stonks charts overnight trades</title>
+<meta name="description" content="Between 7:55 and 8:05 p.m., SPY rose 49 cents while the gain in the Omarchy bar fell from 0.82% to 0.18%.">
 <link rel="canonical" href="https://getstonks.app/overnight/">
 <meta name="theme-color" content="#13141c">
 <link rel="icon" href="../img/bull-16.png" sizes="16x16" type="image/png">
 <link rel="icon" href="../img/bull-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="../img/bull-256.png" sizes="256x256" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta property="og:title" content="What happens to a stock chart at 8 p.m.?">
+<meta property="og:title" content="How Stonks charts overnight trades">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://getstonks.app/overnight/">
-<meta property="og:description" content="SPY went up 49 cents and its gain shrank. Two snapshots show how Stonks measures overnight trades in the Omarchy bar.">
+<meta property="og:description" content="Between 7:55 and 8:05 p.m., SPY rose 49 cents while the gain in the Omarchy bar fell from 0.82% to 0.18%.">
 <meta property="og:image" content="https://getstonks.app/overnight/share.png">
 <meta property="og:image:alt" content="SPY before and after 8 p.m. Its price rises from 766.23 to 766.72 as its gain falls from 0.82% to 0.18%.">
 <meta property="og:image:width" content="1280">
@@ -45,7 +45,7 @@
 <article>
   <header class="opening">
     <p class="eyebrow">Stonks · Chart notes</p>
-    <h1>What happens to a stock chart at 8 p.m.?</h1>
+    <h1>How Stonks charts overnight trades</h1>
     <p>SPY rose 49 cents in the ten minutes between these two screenshots, while the gain in the Omarchy bar fell from <strong>0.82%</strong> to <strong>0.18%</strong>.</p>
   </header>
 
@@ -68,8 +68,7 @@
     <p>That’s also why a stretch of green on the left turned red. Those trades were above Friday’s close and below Monday’s.</p>
 
     <h2>Two sessions on one chart.</h2>
-    <p>Start a fresh chart at eight and all you have is a single dot. There’s no trace of the dip just before eight, or the recovery that followed.</p>
-    <p>Stonks keeps Monday on the 1D chart and dims it as the overnight trades come in. You can see that same dip just to the left of the bright green line below.</p>
+    <p>If the chart started over at eight, you’d see a single dot. Stonks keeps Monday’s trades on the 1D chart and dims them as Tuesday’s come in, so you can still see the dip just before eight and the recovery that followed.</p>
   </section>
 
   <figure class="later">
@@ -82,7 +81,7 @@
     <p>If the ticker still used Friday’s close, it would show a gain in green. In Stonks, <a href="https://github.com/gmchande/omarchy-stonks/blob/v1.4.6/Chart.js#L101">the ticker, watchlist and chart use the same close</a>, so all three show the loss for the night.</p>
 
     <h2>The time above the price.</h2>
-    <p>The 8:05 p.m. screenshot reads <strong>AS OF 20:00</strong> because the timestamp marks the start of the five-minute interval. The screenshot was taken at the end of it.</p>
+    <p>The screenshot from 8:05 p.m. reads <strong>AS OF 20:00</strong> because the time marks the start of the five-minute interval.</p>
     <p>Stonks gets the day’s prices from Yahoo Finance and checks <a href="https://robinhood.com/us/en/support/articles/24hour-market/">Robinhood</a> for overnight trades in US stocks and ETFs. Even after eight, the dashed line stays put until the first overnight trade comes in.</p>
     <p class="source"><a href="https://github.com/gmchande/omarchy-stonks/blob/v1.4.6/Day.js#L140">See how Stonks joins the two sessions</a></p>
   </section>
