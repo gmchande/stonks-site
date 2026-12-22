@@ -785,9 +785,21 @@
     recording.showModal();
     video.play().catch(() => {}); // The native play button still works if playback needs a tap.
   });
+  // A link to the film opens on the poster. Only a click starts the sound.
+  function showLinkedFilm() {
+    if (location.hash === "#film") {
+      video.preload = "metadata";
+      recording.showModal();
+    } else if (recording.open) {
+      recording.close();
+    }
+  }
+  window.addEventListener("hashchange", showLinkedFilm);
+  showLinkedFilm();
   recording.addEventListener("close", () => {
     video.pause();
     video.currentTime = 0;
+    if (location.hash === "#film") window.history.replaceState(window.history.state, "", location.pathname + location.search);
   });
 
   // ---- One day: a panel held in view while the clock follows the scroll.
