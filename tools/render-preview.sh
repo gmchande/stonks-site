@@ -1,24 +1,16 @@
 #!/usr/bin/env bash
-# Renders tools/preview-card.html to OUT (3200 x 1600), Stonks' preview.png:
-# the README and marketplace image. Use the same PNG for the website's
-# share.png. GRABS holds
-# Stonks' own pictures the card shows, from its test/qml/readme.sh
-# --marketplace: strip.png (scale 6) and popup.png (scale 3, the panel). Needs
-# Chromium, Python, curl and ImageMagick; tools/shoot.sh takes the shot.
-#
-#   tools/render-preview.sh GRABS OUT
+# The README, marketplace and share.png use the same 3200 x 1600 picture.
+# GRABS comes from test/qml/readme.sh --marketplace 4 GRABS.
 set -euo pipefail
-[ $# -eq 2 ] || { echo "usage: tools/render-preview.sh GRABS OUT" >&2; exit 2; }
+[[ $# == 2 || ( $# == 3 && $3 == single ) ]] || { echo "usage: tools/render-preview.sh GRABS OUT [single]" >&2; exit 2; }
 grabs=$(cd "$1" && pwd)
 out=$(realpath -m "$2")
-for f in strip.png popup.png; do [ -s "$grabs/$f" ] || { echo "no $grabs/$f" >&2; exit 1; }; done
 cd "$(dirname "$0")/.."
-# The page is served as /site/tools/preview-card.html beside /grabs/, so
-# neither folder is written to.
 root=$(mktemp -d)
+trap 'rm -r "$root"' EXIT
 ln -s "$PWD" "$root/site"
 ln -s "$grabs" "$root/grabs"
-trap 'rm -r "$root"' EXIT
-tools/shoot.sh "$root" site/tools/preview-card.html 1600 800 2 "$out"
-magick "$out" -strip -dither None -colors 256 "PNG8:$out"
-identify "$out"
+ln -s /usr/share/omarchy/themes/tokyo-night/backgrounds/4-sunset-lake.webp "$root/wall.webp"
+tools/shoot.sh "$root" "site/tools/preview-card.html${3:+?single}" 1600 800 2 "$root/card.png"
+magick "$root/card.png" -strip -dither None -colors 256 "PNG8:$out"
+magick identify "$out"

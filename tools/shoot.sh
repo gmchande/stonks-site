@@ -4,7 +4,7 @@
 # this shot only, by tools/serve.py at a port the system picks: the shot
 # waits until that server answers with this run's token, and the server
 # stops when this script exits, however it exits. Fails, writing nothing,
-# unless the page marks its fonts loaded (tools/fonts.js).
+# unless the page reports that every image loaded.
 #
 #   tools/shoot.sh ROOT PAGE WIDTH HEIGHT SCALE OUT
 set -euo pipefail
@@ -22,6 +22,6 @@ url=http://127.0.0.1:$port
 # can't keep the server up.
 dom=$(chromium --headless=new --disable-gpu --hide-scrollbars --window-size="$width,$height" --force-device-scale-factor="$scale" \
   --virtual-time-budget=4000 --dump-dom --screenshot="$root/shot.png" "$url/$page" 2> /dev/null {to}>&-)
-mark=$(grep -o 'data-fonts="[^"]*"' <<< "$dom" || echo "no mark from tools/fonts.js")
-[ "$mark" = 'data-fonts="loaded"' ] || { echo "shoot: the font didn't load, so $page would draw without JetBrains Mono ($mark)" >&2; exit 1; }
+mark=$(grep -o 'data-images="[^"]*"' <<< "$dom" || echo "no image status")
+[ "$mark" = 'data-images="loaded"' ] || { echo "shoot: missing image on $page ($mark)" >&2; exit 1; }
 mv "$root/shot.png" "$out"
