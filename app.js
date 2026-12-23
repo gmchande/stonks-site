@@ -113,7 +113,7 @@
   const RANGES = [
     ["1D", 0], ["1W", 5], ["1M", 21], ["3M", 63], ["6M", 126],
     ["YTD", Math.max(5, Math.round(((TODAY - new Date(TODAY.getFullYear(), 0, 1)) / 864e5) * 5 / 7))],
-    ["1Y", 252], ["2Y", 504], ["5Y", 1260], ["10Y", 2520], ["ALL", HISTORY_DAYS],
+    ["1Y", 252], ["5Y", 1260], ["ALL", HISTORY_DAYS],
   ];
   const SESSIONS = [];
   for (let d = new Date(TODAY); SESSIONS.length <= HISTORY_DAYS; d = new Date(d - 864e5)) {
@@ -182,7 +182,7 @@
   function rangeLabel(key, p) {
     const d = p.d;
     if (key === "1W") return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${Market.hhmm(p.m)}`;
-    if (["2Y", "5Y", "10Y", "ALL"].includes(key)) return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if (["5Y", "ALL"].includes(key)) return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   }
 
@@ -236,7 +236,6 @@
           </span>
           ${this.full ? `<p class="toast" hidden></p>` : ""}
         </div>
-        <div class="listing"></div>
         <div class="hero-row">
           <div class="price"></div>
           <button type="button" class="change"></button>
@@ -246,7 +245,7 @@
         ${this.full ? `
         <div class="ranges" role="group" aria-label="Chart range">${RANGES.map(([k]) => `<button type="button" data-range="${k}">${k}</button>`).join("")}</div>
         <div class="info"></div>
-        <div class="list-head"><span class="list-name">ALL</span><span>TODAY</span><canvas class="breadth-rule" aria-hidden="true"></canvas>${tool("unit", "")}</div>
+        <div class="list-head"><span class="list-name">ALL</span><span>TODAY</span>${tool("unit", "")}</div>
         <div class="rows" role="group" aria-label="Made-up watchlist"></div>
         <div class="pop-foot"><button type="button" class="add">+ Find or add a symbol</button><button type="button" class="undo" hidden></button></div>
         <div class="sheet" hidden>
@@ -266,9 +265,9 @@
       const $ = (sel) => r.querySelector(sel);
       this.el = {
         animal: $(".animal"), zz: $(".zz"), title: $(".title"), status: $(".status"), look: $(".look"), help: $(".help"),
-        camera: $(".camera"), toast: $(".toast"), listing: $(".listing"), price: $(".price"), change: $(".change"),
+        camera: $(".camera"), toast: $(".toast"), price: $(".price"), change: $(".change"),
         ext: $(".ext"), cap: $(".change-cap"), chart: $(".chart"), ranges: $(".ranges"), info: $(".info"),
-        breadth: $(".breadth-rule"), unit: $(".unit"), rows: $(".rows"), add: $(".add"), undo: $(".undo"), sheet: $(".sheet"),
+        unit: $(".unit"), rows: $(".rows"), add: $(".add"), undo: $(".undo"), sheet: $(".sheet"),
       };
       const el = this.el;
       el.animal.addEventListener("click", () => this.replay());
@@ -376,7 +375,7 @@
     renderStatus(status, priceText, pct, scrubbed = false) {
       // With less room, as Stonks does, the status says less and keeps the time.
       const short = scrubbed ? status.replace(/ · .*$/, "") : status.replace(/^(Market|[^·]+ ·) /, "");
-      this.el.status.textContent = innerWidth <= 640 ? short : status;
+      this.el.status.textContent = innerWidth <= 640 ? short : `USD · ${scrubbed ? status : short}`;
       this.el.chart.setAttribute("aria-valuetext", `${status}, ${priceText}, ${signed(pct, false, "%")}`);
     }
 
@@ -413,14 +412,13 @@
         el.animal.setAttribute("aria-label", "Replay the chart");
       }
       el.zz.innerHTML = asleep && dir ? Cells.spriteSVG(Cells.SLEEP_Z, 2, rgba(COL.fg, 0.5)) : "";
-      el.title.textContent = s.name;
+      el.title.innerHTML = `<b>${s.sym}</b> ${s.name}`;
 
       el.look.innerHTML = retro ? LOOK_ICONS.toSmooth : LOOK_ICONS.toRetro();
       el.look.setAttribute("aria-label", retro ? "Switch to smooth" : "Switch to retro");
       el.look.dataset.tip = el.look.getAttribute("aria-label");
       if (el.help) el.help.dataset.tip = el.sheet.hidden ? "Show the keys" : "Hide the keys";
       if (el.camera && !this.timers.toast) el.camera.innerHTML = Cells.iconSVG("camera", 3, "currentColor");
-      el.listing.innerHTML = `<b>${s.sym}</b>DEMO · USD`;
 
       const priceText = money(shown);
       el.price.innerHTML = retro
@@ -529,11 +527,6 @@
         kids[k * 8 + 3].textContent = hi === null ? "" : money(hi);
         Cells.drawRule(kids[k * 8 + 2], retro, [[1, COL.fg, 0.14]], lo === null ? null : (q.price - lo) / (hi - lo || 1));
       });
-      const pcts = this.symbols.map((x) => this.rowReading(x).pct);
-      const ups = pcts.filter((p) => tone(p) === "up").length;
-      const downs = pcts.filter((p) => tone(p) === "down").length;
-      const n = pcts.length;
-      Cells.drawRule(this.el.breadth, retro, [[ups / n, COL.up, 1], [(n - ups - downs) / n, COL.fg, 0.14], [downs / n, COL.down, 1]]);
       const [unit] = UNITS[this.changeMode];
       const [, next] = UNITS[(this.changeMode + 1) % UNITS.length];
       this.el.unit.innerHTML = Cells.iconSVG(unit, 3, "currentColor");
@@ -930,7 +923,7 @@
 
   const pills = document.querySelectorAll(".pill");
   const formButtons = document.querySelectorAll(".forms button");
-  const FORMS = ["sparkline", "arrow", "text", "icon"];
+  const FORMS = ["sparkline", "full", "arrow", "text", "icon"];
   let form = "sparkline";
 
   function renderPill() {
@@ -942,21 +935,24 @@
     const change = `<span class="${t || "flat"}">${signed(q.pct, Look.retro, "%")}</span>`;
     const sym = `<span>${s.sym}</span>`;
     let html;
-    if (form === "sparkline") {
-      html = `<canvas aria-hidden="true" style="width:${small ? 39 : 51}px;height:${small ? 16 : 22}px"></canvas>${sym}${change}`;
+    const price = `<span>${money(q.price)}</span>`;
+    const line = form === "sparkline" || form === "full";
+    if (line) {
+      html = `<canvas aria-hidden="true" style="width:${small ? 39 : 51}px;height:${small ? 16 : 22}px"></canvas>${sym}${form === "full" ? price : ""}${change}`;
     } else if (form === "arrow") {
       const angle = Math.min(45, (Math.abs(q.pct) / 5) * 45) * Math.sign(q.pct);
       html = `<span class="arrow ${t}" aria-hidden="true" style="transform:rotate(${-angle}deg)">➜</span>${sym}${change}`;
     } else if (form === "text") {
-      html = `${sym}<span>${money(q.price)}</span>${change}`;
+      html = `${sym}${price}${change}`;
     } else {
       // The day's animal: the bull up, the bear down, nothing on a flat day.
       html = t ? Cells.spriteSVG(Cells.sprite(t === "up", false), 2, color) : "";
     }
-    const day = form === "sparkline" ? Market.dayAt(s, HERO_CLOCK) : null;
-    const label = `Stonks ticker with ${{ sparkline: "a sparkline", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}. Demo change for ${s.sym}, ${signed(q.pct, false, "%")}. Click for the chart and watchlist. Right-click to switch style.`;
+    const day = line ? Market.dayAt(s, HERO_CLOCK) : null;
+    const label = `Stonks ticker with ${{ sparkline: "a sparkline", full: "a sparkline and price", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}. Demo change for ${s.sym}, ${signed(q.pct, false, "%")}. Click for the chart and watchlist. Right-click to switch style.`;
     for (const pill of pills) {
       pill.innerHTML = html;
+      pill.classList.toggle("full", form === "full");
       pill.setAttribute("aria-label", label);
       if (!day) continue;
       const { ctx, w, h } = Cells.fit(pill.querySelector("canvas"));
