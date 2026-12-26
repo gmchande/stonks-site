@@ -24,4 +24,8 @@ dom=$(chromium --headless=new --disable-gpu --hide-scrollbars --window-size="$wi
   --virtual-time-budget=4000 --dump-dom --screenshot="$root/shot.png" "$url/$page" 2> /dev/null {to}>&-)
 mark=$(grep -o 'data-images="[^"]*"' <<< "$dom" || echo "no image status")
 [ "$mark" = 'data-images="loaded"' ] || { echo "shoot: missing image on $page ($mark)" >&2; exit 1; }
+if [[ $page == */watchlist-card.html && $dom != *'data-fonts="loaded"'* ]]; then
+  echo "shoot: missing JetBrains Mono on $page" >&2
+  exit 1
+fi
 mv "$root/shot.png" "$out"

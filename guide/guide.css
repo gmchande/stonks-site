@@ -1,4 +1,4 @@
-main { max-width: 1120px; padding: 0 32px; margin: auto; }
+main { max-width: 1184px; padding: 0 32px; margin: auto; }
 .chapter, .maintenance {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -24,6 +24,7 @@ dl { margin-bottom: 0; }
 dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 0; }
 dd { margin: 0; white-space: nowrap; }
 .maintenance { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; border: 0; }
+.maintenance code { overflow-wrap: anywhere; }
 .maintenance pre { padding: 14px; font-size: 14px; white-space: pre-wrap; font-family: var(--mono); background: var(--bg-deep); margin-bottom: 0; }
 @media (max-width: 840px) {
   main { max-width: 632px; padding: 0 18px; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stonks, a stock watchlist for Omarchy</title>
-<meta name="description" content="Stonks puts a free watchlist in your Omarchy bar. Follow stocks, ETFs, indexes and crypto around the world, with overnight charts for US stocks.">
+<meta name="description" content="A free stock watchlist for the Omarchy bar. Follow stocks, ETFs, indexes, currencies, futures and crypto, with overnight charts for US stocks.">
 <link rel="canonical" href="https://getstonks.app/">
 <meta name="google-site-verification" content="RWlG5y9dyiErKasMJu4I0oOlpEoUKIALve-nE-QxIWU" />
 <meta name="msvalidate.01" content="CF843C41D7CF92467F3ABAC5566A97DD" />
@@ -19,7 +19,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stonks">
 <meta property="og:title" content="Stonks, a stock watchlist for Omarchy">
-<meta property="og:description" content="Stonks puts a free watchlist in your Omarchy bar. Follow stocks, ETFs, indexes and crypto around the world, with overnight charts for US stocks.">
+<meta property="og:description" content="A free stock watchlist for the Omarchy bar. Follow stocks, ETFs, indexes, currencies, futures and crypto, with overnight charts for US stocks.">
 <meta property="og:url" content="https://getstonks.app/">
 <meta property="og:image" content="https://getstonks.app/share.png">
 <meta property="og:image:width" content="3200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. NVIDIA closed at 216.00 and rose to 216.57 after hours.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Stonks, a stock watchlist for Omarchy">
-<meta name="twitter:description" content="Stonks puts a free watchlist in your Omarchy bar. Follow stocks, ETFs, indexes and crypto around the world, with overnight charts for US stocks.">
+<meta name="twitter:description" content="A free stock watchlist for the Omarchy bar. Follow stocks, ETFs, indexes, currencies, futures and crypto, with overnight charts for US stocks.">
 <meta name="twitter:image" content="https://getstonks.app/share.png">
 <meta name="twitter:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. NVIDIA closed at 216.00 and rose to 216.57 after hours.">
 
@@ -51,12 +51,13 @@
   "name": "Stonks",
   "url": "https://getstonks.app/",
   "image": "https://getstonks.app/share.png",
-  "description": "Follow stocks, ETFs, indexes and crypto in their own currencies. When a US stock trades overnight, the day’s chart keeps going.",
+  "description": "Keep NVIDIA, Bitcoin and gold on the same watchlist. When a US stock trades overnight, the day’s chart keeps going.",
   "applicationCategory": "FinanceApplication",
   "applicationSubCategory": "Omarchy shell plugin",
   "identifier": "grvc.stonks",
   "operatingSystem": "Linux (Omarchy 4)",
-  "softwareRequirements": "Omarchy 4.0.6 or later, ready for 4.6",
+  "softwareRequirements": "Omarchy 4.0.6 or later",
+  "softwareVersion": "1.5.0",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -114,7 +115,7 @@
         </div>
         <button type="button" class="pill" aria-controls="demo"></button>
       </div>
-      <p class="answer">Follow stocks, ETFs, indexes and crypto in their own currencies. When a US stock trades overnight, the day’s chart keeps going.</p>
+      <p class="answer">Keep NVIDIA, Bitcoin and gold on the same watchlist. When a US stock trades overnight, the day’s chart keeps going.</p>
       <button type="button" class="watch" aria-haspopup="dialog" aria-controls="recording">
         <span aria-hidden="true">▶</span> Watch Stonks <span class="duration">26s</span>
       </button>
@@ -137,7 +138,7 @@
 <section class="stage" id="bar">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="1" data-cell="6" aria-hidden="true"></span><span class="sr">1</span></p>
   <h2>A pill in your bar.</h2>
-  <p class="wide">Scroll over the ticker to switch stocks. In Omarchy, middle-click to open Stonks in a tiled window.</p>
+  <p class="wide">Scroll over the ticker to switch stocks. Press <kbd>p</kbd> in the panel to pin one to the bar while you browse the rest.</p>
   <div class="bar-demo">
     <div class="fake-bar" aria-hidden="true">
       <span class="ws"><b>1</b><i>2</i><i>3</i><i>4</i></span>
@@ -146,11 +147,11 @@
     <button type="button" class="pill" aria-controls="demo"></button>
   </div>
   <div class="forms" role="group" aria-label="Ticker style">
-    <button type="button" data-form="sparkline">Sparkline</button>
-    <button type="button" data-form="full">Full</button>
-    <button type="button" data-form="arrow">Arrow</button>
-    <button type="button" data-form="text">Text</button>
     <button type="button" data-form="icon">Icon</button>
+    <button type="button" data-form="arrow">Arrow</button>
+    <button type="button" data-form="sparkline">Sparkline</button>
+    <button type="button" data-form="text">Text</button>
+    <button type="button" data-form="full">Full</button>
   </div>
 </section>
 
@@ -194,7 +195,7 @@
       <p class="fine"><a href="themes/">See four Omarchy desktops</a></p>
     </div>
     <figure class="theme-shot">
-      <div class="theme-ground"><img src="img/themes/tokyo-night-retro.webp" alt="The Tokyo Night theme with the retro chart and watchlist." width="944" height="1232" loading="lazy"></div>
+      <div class="theme-ground"><img src="img/themes/tokyo-night-retro.webp" alt="The Tokyo Night theme with the retro chart and watchlist." width="944" height="1588" loading="lazy"></div>
       <figcaption>Tokyo Night, retro.</figcaption>
     </figure>
   </div>
@@ -206,7 +207,7 @@
   <div class="craft-grid">
     <div class="craft-col" id="sound">
       <h3>A chart you can hear</h3>
-      <p class="craft-copy">Hit Replay to hear how the day went.</p>
+      <p class="craft-copy">Press Replay to hear how the day went. In Stonks, turn on Sounds in the <b>⋯</b> menu.</p>
       <div class="sound-test">
         <div class="demo-tag" aria-hidden="true">MADE-UP PRICES</div>
         <canvas class="chimes" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="A made-up day's chart. Point along it, or press the left and right arrows, to hear its chimes."></canvas>
@@ -223,9 +224,9 @@
     </div>
     <div class="craft-col" id="screenshot">
       <h3>Charts sized to post</h3>
-      <p class="craft-copy">The camera saves a 16:9 chart with your screenshots and copies it to the clipboard. Your watchlist stays out of the picture.</p>
+      <p class="craft-copy">The camera saves a 16:9 chart and copies it to your clipboard. Your watchlist stays out of the picture.</p>
       <figure class="share-shot">
-        <img data-look-src="img/screenshot-{look}.webp" src="img/screenshot-retro.webp" width="2400" height="1350" loading="lazy" alt="A retro chart of SPY at 777.56 USD, down 0.20% from Tuesday’s close of 779.09. The chart starts at 4 a.m. and ends at 2:55 p.m.">
+        <img data-look-src="img/screenshot-{look}.webp" src="img/screenshot-retro.webp" width="2400" height="1350" loading="lazy" alt="A retro chart of SPY at 777.56 USD, down 0.20% from Tuesday’s close of 779.09. The chart dips below the previous close and recovers most of the loss.">
         <figcaption>SPY at 2:55 p.m. in New York on 7 October 2026.</figcaption>
       </figure>
     </div>
@@ -237,9 +238,9 @@
   <h2>What's in the cartridge.</h2>
   <div class="cart">
     <ul class="label-list">
-      <li>Custom watchlists and nine chart ranges.</li>
-      <li>Trading hours, holidays and early closes across eight markets.</li>
-      <li>About 0.1% of a core with 152 stocks, one screen and the panel closed. Stonks stops fetching prices when your screens turn off.</li>
+      <li>Stocks, ETFs, indexes, currency pairs, futures and crypto.</li>
+      <li>Nine chart ranges, from one day to the full history. Prices stay in each listing’s currency.</li>
+      <li>In a test with 152 stocks, one screen and the panel closed, Stonks used under 0.1% of a core. It stops fetching prices when your screens turn off.</li>
     </ul>
     <div class="not-label">
       <p class="not-title">NOT IN THE CARTRIDGE</p>
@@ -293,7 +294,7 @@
     <button type="submit" autofocus>Close</button>
   </form>
   <video src="stonks.mp4" poster="img/stonks.webp" width="1080" height="1554" controls playsinline preload="none"
-    aria-label="The watchlist rewinds with NVIDIA’s chart. Bitcoin, Shopify and Shell follow, then NVIDIA’s day replays in retro and continues overnight."></video>
+    aria-label="NVIDIA stays pinned to the bar as the chart switches to Bitcoin, Shopify and Shell. NVIDIA’s chart replays in retro and continues overnight."></video>
 </dialog>
 
 <script src="cells.js"></script>

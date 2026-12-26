@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Getting started with Stonks on Omarchy</title>
-<meta name="description" content="Set up your watchlist in the Omarchy bar, follow stocks across exchanges and read an overnight chart.">
+<meta name="description" content="Set up Stonks, pin a stock to the Omarchy bar and read an overnight chart. Includes keyboard shortcuts for Stonks 1.5.">
 <link rel="canonical" href="https://getstonks.app/guide/">
 <meta name="theme-color" content="#13141c">
 <link rel="icon" href="../img/bull-16.png" sizes="16x16" type="image/png">
@@ -34,7 +34,7 @@
     <span>STONKS</span>
   </a>
   <nav aria-label="Guide">
-    <a href="#lists">Lists</a>
+    <a href="#lists">Watchlists</a>
     <a href="#chart">Chart</a>
     <a class="btn btn-small" href="#install">Install</a>
   </nav>
@@ -59,7 +59,7 @@
       </details>
     </div>
     <figure>
-      <img src="lists.png" alt="Apple’s chart with the list menu open. All holds seven symbols and US holds four." width="960" height="1568">
+      <img src="lists.png" alt="Apple’s chart with the list menu open. All holds seven symbols and US holds four." width="960" height="1588">
       <figcaption>Click <b>All</b> below the chart to open this menu.</figcaption>
     </figure>
   </section>
@@ -67,15 +67,19 @@
   <section class="chapter" id="lists">
     <div>
       <h2>Make the watchlist yours</h2>
-      <p>Click the ticker to open your watchlist, then <b>+ Find or add a symbol</b> to search by name or symbol.</p>
-      <p>A symbol can belong to several lists. To start one for ETFs, right-click SPY, pick <b>Choose lists…</b> and then <b>New list…</b>. Click the list name below the chart to switch lists.</p>
-      <p>If you remove a symbol from <b>All</b>, it disappears from every list. You have five seconds to click <b>Undo</b>.</p>
+      <p>Click the ticker for your watchlist or middle-click for a tiled window. In either one, press <kbd>/</kbd> to search by name or symbol.</p>
+      <p>To keep your ETFs together, click <b>All</b>, choose <b>New watchlist</b> and give it a name. Click <b>Add</b> beside each ETF you want from <b>All</b>. A symbol can belong to several lists.</p>
+      <p>Removing a symbol from <b>All</b> takes it off every list. You have five seconds to click <b>Undo</b>.</p>
     </div>
     <aside>
       <h3>With the panel open</h3>
       <dl>
         <div><dt>Find a symbol</dt><dd><kbd>/</kbd></dd></div>
-        <div><dt>Open the list menu</dt><dd><kbd>w</kbd></dd></div>
+        <div><dt>Watchlists</dt><dd><kbd>w</kbd></dd></div>
+        <div><dt>Sort</dt><dd><kbd>o</kbd></dd></div>
+        <div><dt>Switch % and ±</dt><dd><kbd>u</kbd></dd></div>
+        <div><dt>Pin to the bar or unpin</dt><dd><kbd>p</kbd></dd></div>
+        <div><dt>More</dt><dd><kbd>m</kbd></dd></div>
         <div><dt>Move along the chart</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
         <div><dt>Refresh prices</dt><dd><kbd>r</kbd></dd></div>
         <div><dt>See all shortcuts</dt><dd><kbd>?</kbd></dd></div>
@@ -86,40 +90,40 @@
   <section class="chapter" id="chart">
     <div>
       <h2>Read an overnight move</h2>
-      <p>Select SPY and set the range to <b>1D</b>. As you move along the chart, the rest of the watchlist rewinds with it, so you can compare prices at the same point in the day.</p>
+      <p>On the <b>1D</b> chart, move the pointer back along the line to see what the rest of your watchlist was doing at that minute.</p>
       <p>For US stocks and ETFs that trade overnight, the same chart continues from 8 p.m. to 4 a.m. New York time. The day fades as overnight trades draw a bright line on the right.</p>
-      <p>The dashed line marks the close. In the last frame, SPY is at <b>713.57</b>, down <b>5.21</b> from the close of <b>718.78</b>. That’s the same <b>0.72%</b> drop you see in the bar and on SPY’s row.</p>
+      <p>The dashed line marks NVIDIA’s Monday close of <b>216.00</b>. By 3:50 a.m. the price had fallen 85 cents to <b>215.15</b>, so the bar reads <b>−0.39%</b>.</p>
       <p><a href="../overnight/">See why the dashed line moves on the first overnight trade.</a></p>
     </div>
     <figure>
-      <video src="../watchlist.mp4#t=0.1" width="1080" height="1440" controls playsinline muted preload="metadata" aria-label="Switching from Apple to SPY and reading its overnight change"></video>
-      <figcaption>SPY overnight · 12 seconds · 24 November 2026</figcaption>
+      <video src="../watchlist.mp4" poster="nvda.webp" width="900" height="1440" controls playsinline muted preload="metadata" aria-label="Moving along NVIDIA’s chart from Monday’s trading session into Tuesday morning"></video>
+      <figcaption>NVDA · 3:50 a.m. in New York · 27 October 2026</figcaption>
     </figure>
   </section>
 
   <section class="chapter">
     <div>
       <h2>Check the time and currency</h2>
-      <p>Stonks shows times in the exchange’s time zone and prices in the currency of each listing. Shell trades in pence in London, so <b>3,580 PENCE</b> on the chart for <b>SHEL.L</b> means £35.80.</p>
+      <p>Each chart uses the exchange’s time zone and the listing’s currency. Shell trades in pence in London, so <b>3,580 PENCE</b> on the chart for <b>SHEL.L</b> means £35.80.</p>
+      <p>Search for <b>EUR/USD</b> to follow the euro against the dollar, or <b>GC=F</b> for continuous gold futures.</p>
       <p>Some exchanges delay quotes. While the market is open, Stonks marks prices more than two minutes old with <b>As of</b> and the time on the quote.</p>
     </div>
     <aside>
-      <h3>What does the ! mean?</h3>
+      <h3 id="if-somethings-wrong">What does the ! mean?</h3>
       <p>A price update failed or is running late. Hover over the ticker for details, or press <kbd>r</kbd> with the panel open to refresh prices.</p>
-      <a href="https://github.com/gmchande/omarchy-stonks#if-somethings-wrong">Troubleshoot a quote</a>
     </aside>
   </section>
 
   <section class="maintenance" id="update">
     <div>
       <h2>Update Stonks</h2>
-      <p>When a new version is available, click <b>Update to …</b> at the bottom of the panel and confirm in the terminal. Or run these commands yourself.</p>
+      <p>Click the update button at the bottom of the panel and confirm in the terminal, or run both commands yourself.</p>
       <pre><code>omarchy plugin update grvc.stonks
 omarchy restart shell</code></pre>
     </div>
     <div>
-      <h2>Remove Stonks</h2>
-      <p>This keeps your lists, settings and cached prices in case you reinstall. You can also <a href="https://github.com/gmchande/omarchy-stonks#remove">delete the saved data</a>.</p>
+      <h2 id="remove">Remove Stonks</h2>
+      <p>This removes the plugin and keeps your watchlists and settings in <code>~/.config/omarchy/grvc.stonks.json</code> in case you reinstall.</p>
       <pre><code>omarchy plugin remove grvc.stonks</code></pre>
     </div>
   </section>

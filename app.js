@@ -17,6 +17,11 @@
     if (retro) return (n > 0 ? "▲" : "▼") + a;
     return (n > 0 ? "+" : "\u2212") + a;
   }
+  // Figures.arrowAngle: level only when flat, at least 25° otherwise, 45° at 3%+.
+  function arrowAngle(pct) {
+    if (!tone(pct)) return 0;
+    return Math.sign(pct) * Math.min(45, 25 + Math.abs(pct) * 20 / 3);
+  }
 
   // ---- The look, page-wide: every panel, the pill, and the theme picture.
 
@@ -25,6 +30,7 @@
     listeners: [],
     get retro() { return this.value === "retro"; },
     set(look) {
+      if (this.value === look) return;
       this.value = look;
       this.listeners.forEach((fn) => fn());
     },
@@ -32,39 +38,64 @@
     on(fn) { this.listeners.push(fn); },
   };
 
+  // ---- Bar style, shared by the hero bar, Stage 1 bar, and More menu.
+  // Ordered from least shown to most, matching Stonks 1.5.0's BarWidget.
+
+  const formButtons = document.querySelectorAll(".forms [data-form]");
+  const FORMS = Array.from(formButtons, b => b.dataset.form);
+  const Bar = {
+    form: "sparkline",
+    listeners: [],
+    set(next) {
+      if (!FORMS.includes(next)) return;
+      this.form = next;
+      this.listeners.forEach((fn) => fn());
+    },
+    cycle() {
+      this.set(FORMS[(FORMS.indexOf(this.form) + 1) % FORMS.length]);
+    },
+    on(fn) { this.listeners.push(fn); },
+  };
+
   // ---- A chart's scrub and replay, the same on every chart here. A scrub
   // lands on the print nearest the pointer and strikes the chart's chime
-  // there. A replay is a scrub that drives itself over 2 s on InOutSine, as
-  // Stonks' does, its sound made from the chart as drawn when it starts.
+  // there. A replay drives itself over 2 s on InOutSine, as Stonks' does,
+  // its sound made from the chart as drawn when it starts. Under reduced
+  // motion, a user-triggered replay plays its full sound without sweeping
+  // the chart; auto attract-mode never plays sound on its own.
 
   const REPLAY_MS = 2000;
   const inOutSine = (u) => -(Math.cos(Math.PI * u) - 1) / 2;
 
-  function nearest(pts, f) {
+  function nearest(pts, chart, canvas, clientX) {
+    const { left, width } = canvas.getBoundingClientRect();
+    const grid = chart?.grid;
+    const x = clientX - left;
+    const f = grid ? (x - grid.gridX) / (grid.columns * grid.pitch) : x / width;
     let best = 0;
     for (let i = 0; i < pts.length; i++) if (Math.abs(pts[i].x - f) < Math.abs(pts[best].x - f)) best = i;
     return f > pts[pts.length - 1].x ? pts.length - 1 : best;
   }
 
-  // `step(scrub, reveal)` draws each frame, then (-1, 1) at the end. The
-  // picture and the sound start together, once the sound can be heard
-  // (`Sound.whenHeard`), and the picture keeps to what the speakers have
-  // played (the replay's clock), never more than 1 s behind the page's own.
-  // Returns the replay's stop, which stops its sound too, or drops its wait.
-  //
-  // Sound joins a replay as a song unmuted plays on: one drawing in
-  // silence, before the reader's first press or with sound off, is joined
-  // by its sound as sound starts, from where the picture has reached; one
-  // muted draws on by the page's clock (`replays`, those drawing).
+  // Track active sweeps so muting stops sound immediately, and an explicit
+  // sound activation (Hear button or speaker) can join a sweeping replay.
+  // Auto-started silent attract sweeps never join on unrelated clicks.
   const replays = new Set();
-  Sound.onChange(() => replays.forEach((r) => (Sound.heard ? r.join() : !Sound.on && r.hush())));
+  Sound.onChange(() => {
+    replays.forEach((r) => {
+      if (!Sound.on) r.hush();
+      else if (Sound.heard && !r.auto) r.join();
+    });
+  });
 
-  function sweep(pts, chart, step) {
+  function sweep(pts, chart, step, { auto = false } = {}) {
     const from = pts[0].x, to = pts[pts.length - 1].x;
     let frame = 0, heard = null, t0 = 0, f = 0, dropJoin = () => {};
     const r = {
+      auto,
       join() {
         if (heard) return;
+        this.auto = false;
         dropJoin();
         dropJoin = Sound.whenHeard(() => {
           if (frame && !heard) heard = Sound.replay(chart, from, to, REPLAY_MS / 1000, f * REPLAY_MS / 1000);
@@ -85,24 +116,50 @@
       if (!frame) replays.delete(r);
       step(f < 1 ? i : -1, f < 1 ? x + 0.0001 : 1);
     };
-    const drop = Sound.whenHeard(() => {
-      heard = Sound.replay(chart, from, to, REPLAY_MS / 1000);
+    const begin = () => {
+      heard = auto ? null : Sound.replay(chart, from, to, REPLAY_MS / 1000);
       t0 = performance.now();
       replays.add(r);
       frame = requestAnimationFrame(tick);
-    });
-    return () => {
+    };
+    const drop = auto ? (begin(), () => {}) : Sound.whenHeard(begin);
+    const stop = () => {
       drop();
       dropJoin();
       replays.delete(r);
       if (!frame) return;
       cancelAnimationFrame(frame);
       frame = 0;
+      if (heard) Sound.stopReplay();
+    };
+    stop.join = () => r.join();
+    return stop;
+  }
+
+  // Audio-only replay for reduced motion: plays the chart's melody without
+  // sweeping or animating the chart.
+  function audioReplay(pts, chart, onDone) {
+    const from = pts[0].x, to = pts[pts.length - 1].x;
+    let active = true;
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      onDone && onDone();
+    };
+    const drop = Sound.whenHeard(() => {
+      if (!active) return;
+      const clock = Sound.replay(chart, from, to, REPLAY_MS / 1000, 0, finish);
+      if (!clock) finish();
+    });
+    return () => {
+      if (!active) return;
+      active = false;
+      drop();
       Sound.stopReplay();
     };
   }
-  // Whether a replay is drawing: sound turned on now joins it, and plays no
-  // add sound, which would cut it off.
+
+  // Whether a replay is actively drawing so turning sound on joins it cleanly.
   const joining = () => replays.size > 0;
 
   // ---- History for the ranges: every range is a slice of one made-up
@@ -135,10 +192,6 @@
     return closes;
   }
 
-  // A range at the hero's clock: its points, its low and high (`lo`, `hi`),
-  // and which points they are (`loI`, `hiI`), which the chart marks. The
-  // range's lowest and highest closes are always among its points, and, as
-  // in Stonks, today's low and high count too, marked on today.
   function rangeSeries(s, key, q) {
     s.ranges = s.ranges || {};
     if (s.ranges[key]) return s.ranges[key];
@@ -186,56 +239,122 @@
     return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   }
 
+  // ---- Shared bar face renderer (used by the page's bar pills & More menu)
+
+  function moveFor(to, from, mode) {
+    if (mode === "abs") return { n: to - from, pct: false };
+    return { n: ((to - from) / from) * 100, pct: true };
+  }
+
+  function pillFaceHTML(form, s, q, retro, mode, { inMenu = false, small = false } = {}) {
+    const move = moveFor(q.price, q.base, mode);
+    const t = tone(move.n);
+    const dayTone = tone(q.pct);
+    const color = dayTone === "up" ? COL.up : dayTone === "down" ? COL.down : COL.muted;
+    const change = `<span class="${t || "flat"}">${signed(move.n, retro, move.pct ? "%" : "")}</span>`;
+    const sym = `<b>${s.sym}</b>`;
+    const price = `<span>${money(q.price)}</span>`;
+    const w = inMenu ? 40 : (small ? 39 : 51);
+    const h = inMenu ? 12 : (small ? 16 : 22);
+    if (form === "icon") {
+      const sprite = Cells.spriteSVG(Cells.sprite(dayTone !== "down", false), inMenu ? 1 : 2, color);
+      return inMenu ? `${sprite}<span class="face-label">Bull or bear</span>` : sprite;
+    }
+    if (form === "arrow") {
+      const angle = arrowAngle(q.pct);
+      return `<span class="arrow ${dayTone || "flat"}" aria-hidden="true" style="transform:rotate(${-angle}deg)">➜</span>${sym}${change}`;
+    }
+    if (form === "sparkline") return `<canvas aria-hidden="true" style="width:${w}px;height:${h}px"></canvas>${sym}${change}`;
+    if (form === "text") return `${sym}${price}${change}`;
+    return `<canvas aria-hidden="true" style="width:${w}px;height:${h}px"></canvas>${sym}${price}${change}`;
+  }
+
+  function paintPillCanvas(canvas, s, q, clock, retro, small) {
+    if (!canvas) return;
+    const day = Market.dayAt(s, clock);
+    const dayTone = tone(q.pct);
+    const color = dayTone === "up" ? COL.up : dayTone === "down" ? COL.down : COL.muted;
+    const { ctx, w, h } = Cells.fit(canvas);
+    if (retro) {
+      Cells.drawRetro(ctx, w, h, day.pts, day.base, {
+        pixel: small ? 2 : 3, gap: 1, scrub: -1, aside: day.aside,
+        solid: true, toneColor: color, greyAside: true,
+      });
+    } else {
+      Cells.drawSmooth(ctx, w, h, day.pts, day.base, {
+        pad: 2, scrub: -1, lineWidth: 1.5, aside: day.aside,
+        singleColor: color, noWash: true, greyAside: true,
+      });
+    }
+  }
+
+  // ---- Stonks 1.5.0 sort options (Layout.js SORTS)
+
+  const SORTS = [
+    { order: "manual", reversed: false, label: "Manual", button: "↑↓ Manual", detail: "drag rows" },
+    { order: "pct", reversed: false, label: "% change: high to low", button: "↓ % change", detail: "" },
+    { order: "pct", reversed: true, label: "% change: low to high", button: "↑ % change", detail: "" },
+    { order: "symbol", reversed: false, label: "Symbol: A to Z", button: "↓ A to Z", detail: "" },
+    { order: "symbol", reversed: true, label: "Symbol: Z to A", button: "↑ Z to A", detail: "" },
+  ];
+  const sortOf = (order, reversed) => SORTS.find((s) => s.order === order && s.reversed === reversed) || SORTS[0];
+
   // ---- A panel: the hero's whole one, or the day's compact one.
 
-  const LOOK_ICONS = {
-    toSmooth: `<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1,12 6,6 10,9 17,2"/></svg>`,
-    toRetro: () => Cells.markSVG(2, 7, "currentColor", false),
-  };
-  // The rows' unit, as the sign at the end of the list's header says it.
-  const UNITS = [["pct", "percents"], ["abs", "amounts"], ["open", "since the open"]];
-
   class Popup {
-    constructor(root, { symbols, clock, full, holdScale }) {
+    constructor(root, { symbols, lists = [], clock, full, holdScale }) {
       this.root = root;
       this.all = symbols;
-      this.symbols = symbols.slice(); // the rows listed; a removal takes one out
+      this.bySym = Object.fromEntries(symbols.map((s) => [s.sym, s]));
+      this.lists = [
+        { name: "", label: "All", symbols: symbols.map((s) => s.sym), order: "manual", reversed: false },
+        ...lists.map((l) => ({ name: l.name, label: l.name, symbols: l.symbols.slice(), order: "manual", reversed: false })),
+      ];
+      this.listName = "";
       this.clock = clock;
       this.full = full;
       this.holdScale = holdScale;
-      this.sym = 0;
-      this.sel = 0;
-      this.range = "1D"; // every stock shows the range picked
-      this.changeMode = 0; // the rows', and on 1D the price's: UNITS
+      this.featuredSym = symbols[0].sym;
+      this.selectedSym = symbols[0].sym;
+      this.pinnedSym = "";
+      this.range = "1D";
+      this.changeMode = "pct"; // "pct" | "abs" (1.5.0: no obsolete open unit)
       this.scrub = -1;
       this.reveal = 1;
       this.stopSweep = null;
-      this.chart = null; // what the chart drew, which its chimes play
+      this.stopAudio = null;
+      this.chart = null;
       this.chimed = -1;
       this.scrubMinute = null;
-      this.removed = []; // what "+ Find or add a symbol" puts back, the latest last
-      this.undoable = null; // the removal Ctrl+Z undoes, until the list next changes
+      this.undoable = null;
+      this.menu = ""; // "" | "list" | "manage" | "order" | "more" | "row"
+      this.menuTarget = null;
+      this.rowMenuSym = "";
+      this.sheetOpen = false;
       this.timers = {};
       this.build();
       Look.on(() => this.render());
+      Bar.on(() => { if (this.menu === "more") this.renderMenu(); });
+      Sound.onChange(() => { if (this.menu === "more") this.renderMenu(); });
     }
 
     build() {
       const r = this.root;
-      const tool = (cls, label, inner = "") => `<button type="button" class="tool ${cls}" aria-label="${label}" data-tip="${label}">${inner}</button>`;
+      const tool = (cls, label, inner = "", extra = "") =>
+        `<button type="button" class="tool ${cls}" aria-label="${label}" data-tip="${label}"${extra}>${inner}</button>`;
       r.innerHTML = `
         <div class="pop-head">
           <button type="button" class="animal"></button>
           <span class="zz" aria-hidden="true"></span>
           <span class="head-words"><span class="title"></span><span class="status"></span></span>
           <span class="head-tools">
-            <button type="button" class="tool" data-sound-toggle><span class="speaker-icon" aria-hidden="true"></span></button>
             ${this.full ? tool("camera", "Take a screenshot") : ""}
             ${tool("look", "")}
-            ${this.full ? tool("help", "Show the keys", "?") : ""}
+            ${this.full ? tool("more", "More", "", ` aria-haspopup="menu" aria-expanded="false"`) : ""}
           </span>
           ${this.full ? `<p class="toast" hidden></p>` : ""}
         </div>
+        <div class="overline"><span class="listing-meta"></span><span class="readout"></span></div>
         <div class="hero-row">
           <div class="price"></div>
           <button type="button" class="change"></button>
@@ -244,40 +363,96 @@
         <canvas class="chart" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"></canvas>
         ${this.full ? `
         <div class="ranges" role="group" aria-label="Chart range">${RANGES.map(([k]) => `<button type="button" data-range="${k}">${k}</button>`).join("")}</div>
-        <div class="info"></div>
-        <div class="list-head"><span class="list-name">ALL</span><span>TODAY</span>${tool("unit", "")}</div>
+        <div class="info">
+          <div class="info-year">
+            <span class="info-label">52 weeks</span>
+            <div class="info-range"><b class="info-lo"></b><canvas aria-hidden="true"></canvas><b class="info-hi"></b></div>
+          </div>
+          <div class="info-fig"><span class="info-label">Volume</span><b class="info-vol"></b></div>
+          <div class="info-fig"><span class="info-label">Market cap</span><b class="info-cap"></b></div>
+          <div class="info-fig"><span class="info-label info-ratio-label">P/E</span><b class="info-ratio"></b></div>
+        </div>
+        <div class="quote-rule" aria-hidden="true"></div>
+        <div class="list-head">
+          <button type="button" class="list-btn" aria-haspopup="menu" aria-expanded="false"><span class="list-label">All</span><span class="chev" aria-hidden="true">${Cells.CHEVRON_SVG}</span></button>
+          <button type="button" class="order-btn" aria-haspopup="menu" aria-expanded="false"><span class="order-label">↑↓ Manual</span><span class="order-sep" aria-hidden="true"></span><span class="unit-label">%</span><span class="chev" aria-hidden="true">${Cells.CHEVRON_SVG}</span></button>
+        </div>
         <div class="rows" role="group" aria-label="Made-up watchlist"></div>
-        <div class="pop-foot"><button type="button" class="add">+ Find or add a symbol</button><button type="button" class="undo" hidden></button></div>
-        <div class="sheet" hidden>
-          <p class="sheet-title">KEYS · THIS DEMO</p>
-          <dl>
-            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move the selection</dd>
-            <dt><kbd>⏎</kbd></dt><dd>Show the selected row's chart</dd>
-            <dt><kbd>a</kbd> <kbd>/</kbd></dt><dd>Find or add a symbol: here, put one back</dd>
-            <dt><kbd>Del</kbd> <kbd>⌫</kbd></dt><dd>Remove the selected row</dd>
-            <dt><kbd>Ctrl+Z</kbd></dt><dd>Undo a removal</dd>
-            <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move along the chart</dd>
-            <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Change the range</dd>
-            <dt><kbd>s</kbd></dt><dd>Switch between smooth and retro</dd>
-            <dt><kbd>Esc</kbd></dt><dd>Close</dd>
-          </dl>
+        <div class="pop-foot">
+          <button type="button" class="add">+ Find or add a symbol</button>
+          <div class="finder" hidden>
+            <input type="search" aria-label="Find a demo symbol" placeholder="Find a demo symbol" autocomplete="off">
+            <div class="matches"></div>
+            <button type="button" class="finish" hidden>Done</button>
+          </div>
+          <p class="foot-note" hidden aria-live="polite"></p>
+          <button type="button" class="undo" hidden></button>
+        </div>
+        <div class="menu-backdrop" hidden></div>
+        <div class="pop-menu" role="menu" hidden></div>
+        <div class="sheet" role="dialog" aria-label="Keyboard shortcuts" hidden>
+          <div class="sheet-head">
+            <span class="sheet-title">Keyboard shortcuts</span>
+            <button type="button" class="sheet-close">Close</button>
+          </div>
+          <div class="sheet-cols">
+            <div class="sheet-group">
+              <p class="sheet-sec">WATCHLIST</p>
+              <dl>
+                <dt><kbd>↑ ↓ j k</kbd></dt><dd>Move the selection</dd>
+                <dt><kbd>Home</kbd> <kbd>End</kbd></dt><dd>First or last row</dd>
+                <dt><kbd>Enter</kbd></dt><dd>Show the row's chart</dd>
+                <dt><kbd>Ctrl+↑</kbd> <kbd>↓</kbd></dt><dd>Move a row</dd>
+                <dt><kbd>p</kbd></dt><dd>Pin to bar or unpin</dd>
+                <dt><kbd>a</kbd> <kbd>/</kbd></dt><dd>Find or add a symbol</dd>
+                <dt><kbd>x</kbd> <kbd>Del</kbd> <kbd>⌫</kbd></dt><dd>Remove the row</dd>
+                <dt><kbd>Ctrl+Z</kbd></dt><dd>Undo a removal</dd>
+              </dl>
+            </div>
+            <div class="sheet-side">
+              <div class="sheet-group">
+                <p class="sheet-sec">CHART</p>
+                <dl>
+                  <dt><kbd>← → h l</kbd></dt><dd>Move along the chart</dd>
+                  <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Change the range</dd>
+                  <dt><kbd>s</kbd></dt><dd>Switch smooth and retro</dd>
+                </dl>
+              </div>
+              <div class="sheet-group">
+                <p class="sheet-sec">MENUS</p>
+                <dl>
+                  <dt><kbd>w</kbd></dt><dd>Open watchlists</dd>
+                  <dt><kbd>o</kbd></dt><dd>Open Sort</dd>
+                  <dt><kbd>u</kbd></dt><dd>Switch % and ±</dd>
+                  <dt><kbd>m</kbd></dt><dd>Open More</dd>
+                  <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+          <p class="sheet-credit">Stonks 1.5.0 demo · Made-up prices</p>
         </div>` : ""}`;
       const $ = (sel) => r.querySelector(sel);
       this.el = {
-        animal: $(".animal"), zz: $(".zz"), title: $(".title"), status: $(".status"), look: $(".look"), help: $(".help"),
-        camera: $(".camera"), toast: $(".toast"), price: $(".price"), change: $(".change"),
-        ext: $(".ext"), cap: $(".change-cap"), chart: $(".chart"), ranges: $(".ranges"), info: $(".info"),
-        unit: $(".unit"), rows: $(".rows"), add: $(".add"), undo: $(".undo"), sheet: $(".sheet"),
+        animal: $(".animal"), zz: $(".zz"), title: $(".title"), status: $(".status"),
+        look: $(".look"), camera: $(".camera"), more: $(".more"), toast: $(".toast"),
+        meta: $(".listing-meta"), readout: $(".readout"),
+        price: $(".price"), change: $(".change"), ext: $(".ext"), cap: $(".change-cap"),
+        chart: $(".chart"), ranges: $(".ranges"), info: $(".info"),
+        infoLo: $(".info-lo"), infoHi: $(".info-hi"), infoRule: $(".info-range canvas"),
+        infoVol: $(".info-vol"), infoCap: $(".info-cap"), infoRatioLabel: $(".info-ratio-label"), infoRatio: $(".info-ratio"),
+        listBtn: $(".list-btn"), listLabel: $(".list-label"),
+        orderBtn: $(".order-btn"), orderLabel: $(".order-label"), unitLabel: $(".unit-label"),
+        rows: $(".rows"), add: $(".add"), footNote: $(".foot-note"), undo: $(".undo"),
+        backdrop: $(".menu-backdrop"), menu: $(".pop-menu"),
+        sheet: $(".sheet"), sheetClose: $(".sheet-close"),
       };
       const el = this.el;
       el.animal.addEventListener("click", () => this.replay());
       el.look.addEventListener("click", () => Look.toggle());
       el.change.addEventListener("click", () => { if (this.range === "1D") this.cycleChange(); });
-      // While a replay draws, the pointer leaves it be: the opening replay
-      // plays out under a reader's passing cursor. Once it's drawn, the
-      // pointer scrubs.
-      // A finger landing on the chart may be scrolling the page. Wait
-      // for a tap or a horizontal drag before sounding the price under it.
+
+      // Scrubbing on the chart (wait on touch to avoid hijacking vertical scroll).
       let touch;
       const scrub = (e) => { if (!this.stopSweep) this.scrubAt(e.clientX); };
       el.chart.addEventListener("pointerdown", (e) => {
@@ -295,42 +470,137 @@
       el.chart.addEventListener("pointercancel", () => { touch = null; });
       el.chart.addEventListener("pointerleave", () => { if (this.scrub >= 0 && !this.stopSweep) this.endScrub(); });
       r.addEventListener("keydown", (e) => this.key(e));
+
       if (this.full) {
-        el.help.addEventListener("click", () => this.toggleSheet());
-        el.sheet.addEventListener("click", () => this.toggleSheet(false));
+        r.addEventListener("scroll", ({ target }) => {
+          target.classList.add("scrolling");
+          clearTimeout(target.fadeTimer);
+          target.fadeTimer = setTimeout(() => target.classList.remove("scrolling"), 700);
+        }, true);
         el.camera.addEventListener("click", () => this.screenshot());
+        el.more.addEventListener("click", () => this.toggleMenu("more", el.more));
+        el.listBtn.addEventListener("click", () => this.toggleMenu("list", el.listBtn));
+        el.orderBtn.addEventListener("click", () => this.toggleMenu("order", el.orderBtn));
+        el.backdrop.addEventListener("click", () => this.closeMenu());
+        el.sheetClose.addEventListener("click", () => this.toggleSheet(false, true));
         el.ranges.addEventListener("click", (e) => { const b = e.target.closest("[data-range]"); if (b) this.setRange(b.dataset.range); });
-        el.unit.addEventListener("click", () => this.cycleChange());
-        el.add.addEventListener("click", () => this.putBack());
+        el.add.addEventListener("click", () => this.find());
         el.undo.addEventListener("click", () => this.undo());
-        // The row that slides into a removed one's place shows its × only
-        // once the pointer moves, so a second click can't remove it.
+        el.menu.addEventListener("click", (e) => this.handleMenuClick(e));
+        el.menu.addEventListener("keydown", (e) => this.handleMenuKey(e));
+
         el.rows.addEventListener("pointermove", () => el.rows.classList.remove("calm"));
         el.rows.addEventListener("click", (e) => {
+          if (this.justDragged) { this.justDragged = false; return; }
           const slot = e.target.closest(".row-slot");
           if (!slot) return;
-          const i = [...el.rows.children].indexOf(slot);
-          if (e.target.closest(".x")) this.remove(i);
-          else { this.sel = i; this.setSymbol(i); el.rows.classList.remove("calm"); }
+          const sym = slot.dataset.sym;
+          if (e.target.closest(".pin")) this.togglePin(sym);
+          else if (e.target.closest(".x")) this.remove(sym, this.listName === "");
+          else { this.selectedSym = sym; this.setSymbol(sym); el.rows.classList.remove("calm"); }
+        });
+        el.rows.addEventListener("contextmenu", (e) => {
+          const slot = e.target.closest(".row-slot");
+          if (!slot) return;
+          e.preventDefault();
+          const sym = slot.dataset.sym;
+          this.selectedSym = sym;
+          this.rowMenuSym = sym;
+          this.openMenu("row", slot.querySelector(".row"), { x: e.clientX, y: e.clientY });
         });
         el.rows.addEventListener("focusin", (e) => {
-          const i = [...el.rows.children].indexOf(e.target.closest(".row-slot"));
-          if (i >= 0 && this.sel !== i && e.target.classList.contains("row")) { this.sel = i; this.renderRows(); }
+          const slot = e.target.closest(".row-slot");
+          if (slot && e.target.classList.contains("row") && this.selectedSym !== slot.dataset.sym) {
+            this.selectedSym = slot.dataset.sym;
+            this.renderRows();
+          }
         });
+
+        // Mouse/pen drag-to-reorder rows in Manual order (never intercepts touch scroll).
+        this.bindDrag();
         this.buildRows();
       }
     }
 
-    buildRows() {
-      const one = this.symbols.length === 1;
-      this.el.rows.innerHTML = this.symbols.map((s) => `
-        <div class="row-slot"><button type="button" class="row"><span class="who"><span class="sym">${s.sym}</span><span class="name">${s.name}</span></span><canvas aria-hidden="true"></canvas><span class="nums"><span></span><b></b></span></button>${one ? "" : `<button type="button" class="x" aria-label="Remove ${s.sym}" data-tip="Remove"></button>`}</div>`).join("");
+    bindDrag() {
+      const rowsEl = this.el.rows;
+      let drag = null;
+      rowsEl.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch" || e.button !== 0) return;
+        if (e.target.closest(".pin, .x")) return;
+        const slot = e.target.closest(".row-slot");
+        if (!slot) return;
+        drag = { sym: slot.dataset.sym, startY: e.clientY, active: false, pointerId: e.pointerId, slot };
+      });
+      const onMove = (e) => {
+        if (!drag) return;
+        if (!drag.active) {
+          if (Math.abs(e.clientY - drag.startY) < 6) return;
+          if (this.activeList().order !== "manual") {
+            this.say("Switch to manual order to move rows");
+            drag = null;
+            return;
+          }
+          drag.active = true;
+          this.selectedSym = drag.sym;
+          drag.slot.classList.add("dragging");
+        }
+        const slots = [...rowsEl.querySelectorAll(".row-slot")];
+        const list = this.activeList();
+        const cur = list.symbols.indexOf(drag.sym);
+        if (cur < 0) return;
+        let target = cur;
+        for (let i = 0; i < slots.length; i++) {
+          const rect = slots[i].getBoundingClientRect();
+          if (e.clientY >= rect.top && e.clientY <= rect.bottom) { target = i; break; }
+          if (i === 0 && e.clientY < rect.top) { target = 0; break; }
+          if (i === slots.length - 1 && e.clientY > rect.bottom) { target = i; break; }
+        }
+        if (target !== cur) {
+          list.symbols.splice(cur, 1);
+          list.symbols.splice(target, 0, drag.sym);
+          this.buildRows();
+          this.renderRows();
+          const movedSlot = rowsEl.querySelector(`.row-slot[data-sym="${drag.sym}"]`);
+          if (movedSlot) { drag.slot = movedSlot; movedSlot.classList.add("dragging"); }
+        }
+      };
+      const onUp = () => {
+        if (!drag) return;
+        if (drag.active) {
+          drag.slot.classList.remove("dragging");
+          this.justDragged = true;
+          setTimeout(() => { this.justDragged = false; }, 0);
+        }
+        drag = null;
+      };
+      addEventListener("pointermove", onMove);
+      addEventListener("pointerup", onUp);
+      addEventListener("pointercancel", onUp);
     }
 
-    feat() { return this.symbols[this.sym]; }
+    activeList() {
+      return this.lists.find((l) => l.name === this.listName) || this.lists[0];
+    }
+
+    displayedSymbols() {
+      const list = this.activeList();
+      const syms = list.symbols.slice();
+      if (list.order === "manual") return syms;
+      const keyed = syms.map((sym, index) => {
+        const s = this.bySym[sym];
+        const key = list.order === "symbol" ? sym : Market.quoteAt(s, this.clock).pct;
+        return { sym, index, key };
+      });
+      const first = (list.order === "pct") !== !!list.reversed ? 1 : -1;
+      keyed.sort((a, b) => (a.key < b.key ? first : a.key > b.key ? -first : a.index - b.index));
+      return keyed.map((k) => k.sym);
+    }
+
+    feat() { return this.bySym[this.featuredSym] || this.all[0]; }
+    barSymbol() { return (this.pinnedSym && this.bySym[this.pinnedSym]) ? this.bySym[this.pinnedSym] : this.feat(); }
     quote() { return Market.quoteAt(this.feat(), this.clock); }
 
-    // The range on show: on 1D, the day Stonks' chart draws (`Market.dayAt`).
     series(q = this.quote()) {
       const s = this.feat();
       const key = this.range;
@@ -342,14 +612,34 @@
       return { s, q, key, pts, base: pts[0].v, day: null };
     }
 
+    buildRows() {
+      if (!this.full) return;
+      const syms = this.displayedSymbols();
+      const list = this.activeList();
+      const oneAll = this.listName === "" && this.lists[0].symbols.length === 1;
+      if (!syms.length) {
+        this.el.rows.innerHTML = '<p class="rows-empty"></p>';
+        this.el.rows.firstChild.textContent = `No symbols in ${list.label} yet`;
+        return;
+      }
+      this.el.rows.innerHTML = syms.map((sym) => {
+        const s = this.bySym[sym];
+        const pinned = sym === this.pinnedSym;
+        return `<div class="row-slot" data-sym="${sym}">`
+          + `<button type="button" class="row"><span class="who"><span class="sym">${sym}</span><span class="name">${s.name}</span></span><canvas aria-hidden="true"></canvas><span class="nums"><span></span><b></b></span></button>`
+          + `<button type="button" class="row-act pin" data-pinned="${pinned}" aria-pressed="${pinned}" aria-label="${pinned ? `Unpin ${sym} from bar` : `Pin ${sym} to bar`}" data-tip="${pinned ? "Unpin from bar" : "Pin to bar"}"></button>`
+          + (oneAll ? "" : `<button type="button" class="row-act x" aria-label="Remove ${sym}" data-tip="Remove"></button>`)
+          + `</div>`;
+      }).join("");
+    }
+
     setClock(m) {
       this.stopReplay();
       this.clock = m;
       const q = this.quote();
-      // Between trades only the clock and the countdown can change.
       if (this.scrub < 0 && this.drawn?.phase === q.phase && this.drawn.prints.length === q.prints.length) {
-        this.renderStatus(q.status, money(q.price), q.pct);
-        this.onRender();
+        this.renderStatus(q, money(q.price), q.pct, false);
+        this.onRender && this.onRender();
         return;
       }
       this.scrub = -1;
@@ -358,138 +648,137 @@
     }
 
     priceCell() {
-      // One cell size for every symbol, so the price never moves the layout.
       const widest = Math.max(...this.all.map((s) => Cells.blockCells(money(s.prev * 1.03)).columns));
       const room = this.root.clientWidth - 44 - (innerWidth <= 640 ? 100 : 140);
       return Math.max(4, Math.min(11, Math.floor(room / widest)));
     }
 
-    // A move from `from` to `to` in the unit shown: a percent, an amount, or
-    // a percent from `open`.
-    moved(to, from, open, mode) {
-      if (mode === 2 && open !== null) return { n: ((to - open) / open) * 100, pct: true };
-      if (mode === 1) return { n: to - from, pct: false };
-      return { n: ((to - from) / from) * 100, pct: true };
-    }
-
-    renderStatus(status, priceText, pct, scrubbed = false) {
-      // With less room, as Stonks does, the status says less and keeps the time.
-      const short = scrubbed ? status.replace(/ · .*$/, "") : status.replace(/^(Market|[^·]+ ·) /, "");
-      this.el.status.textContent = innerWidth <= 640 ? short : `USD · ${scrubbed ? status : short}`;
-      this.el.chart.setAttribute("aria-valuetext", `${status}, ${priceText}, ${signed(pct, false, "%")}`);
+    renderStatus(q, priceText, pct, scrubbed, scrubText = "") {
+      const narrow = innerWidth <= 640 || this.root.clientWidth < 380;
+      this.el.status.textContent = narrow ? q.statusShort : q.status;
+      this.el.status.classList.toggle("live", !!q.live);
+      this.el.readout.textContent = scrubbed ? scrubText.toUpperCase() : "";
+      this.el.chart.setAttribute("aria-valuetext", `${scrubbed ? scrubText : q.status}, ${priceText}, ${signed(pct, false, "%")}`);
     }
 
     render(quote) {
       const { s, q, key, pts, base, day } = this.series(quote);
       const retro = Look.retro;
       const el = this.el;
+      this.root.dataset.look = Look.value;
       const scrubbed = this.scrub >= 0 && pts[this.scrub];
       this.scrubMinute = scrubbed && day ? pts[this.scrub].m : null;
-      // The close the move counts from: a scrubbed moment's, by its place in
-      // the day, or the price on top's.
       const from = scrubbed && day ? day.closeAt(pts[this.scrub].m) : null;
       const close = from ? from.v : day ? q.base : base;
-      let shown, status;
+      let shown, scrubText = "";
       if (scrubbed) {
         const read = day ? Market.readingAt(pts, this.scrub, this.clock) : { v: pts[this.scrub].v, status: `At ${rangeLabel(key, pts[this.scrub])}` };
         shown = read.v;
-        status = read.status;
+        scrubText = read.status;
       } else {
         shown = q.price;
-        status = q.status;
       }
 
-      // The animal is the direction of the moment shown against the
-      // baseline; it sleeps while its market rests, and wakes for a scrub.
-      // It is the pixel bull or bear in both looks, as Stonks draws it.
+      // Header animal: bull up, bear down, plain bull when flat (Figures.headerAnimal).
       const dir = tone(((shown - close) / close) * 100);
       const asleep = !scrubbed && day && q.asleep;
-      el.animal.innerHTML = "";
-      el.animal.disabled = !dir || !pts.length;
-      el.animal.hidden = !dir;
-      if (dir) {
-        el.animal.innerHTML = Cells.spriteSVG(Cells.sprite(dir === "up", asleep), 2, dir === "up" ? COL.up : COL.down);
-        el.animal.setAttribute("aria-label", "Replay the chart");
-      }
-      el.zz.innerHTML = asleep && dir ? Cells.spriteSVG(Cells.SLEEP_Z, 2, rgba(COL.fg, 0.5)) : "";
-      el.title.innerHTML = `<b>${s.sym}</b> ${s.name}`;
+      const animalColor = dir === "up" ? COL.up : dir === "down" ? COL.down : COL.muted;
+      el.animal.disabled = !pts.length;
+      el.animal.hidden = false;
+      el.animal.innerHTML = Cells.spriteSVG(Cells.sprite(dir !== "down", asleep), 2, animalColor);
+      el.animal.setAttribute("aria-label", "Replay the chart");
+      el.zz.innerHTML = asleep ? Cells.spriteSVG(Cells.SLEEP_Z, 2, rgba(COL.fg, 0.5)) : "";
+      el.title.innerHTML = `<b class="sym-head">${s.sym}</b><span class="name-head">${s.name}</span>`;
 
-      el.look.innerHTML = retro ? LOOK_ICONS.toSmooth : LOOK_ICONS.toRetro();
+      el.look.innerHTML = retro ? Cells.curveSVG(14, 11, "currentColor") : Cells.markSVG(2, 4, "currentColor");
       el.look.setAttribute("aria-label", retro ? "Switch to smooth" : "Switch to retro");
       el.look.dataset.tip = el.look.getAttribute("aria-label");
-      if (el.help) el.help.dataset.tip = el.sheet.hidden ? "Show the keys" : "Hide the keys";
       if (el.camera && !this.timers.toast) el.camera.innerHTML = Cells.iconSVG("camera", 3, "currentColor");
+      if (el.more) {
+        el.more.innerHTML = Cells.iconSVG("more", 3, "currentColor");
+        el.more.setAttribute("aria-expanded", String(this.menu === "more"));
+        el.more.classList.toggle("active", this.menu === "more");
+      }
+
+      // Hero overline: exchange & currency on left, scrub readout on right.
+      el.meta.textContent = `${s.exchange} · ${s.currency}`;
 
       const priceText = money(shown);
       el.price.innerHTML = retro
         ? Cells.blocksSVG(priceText, this.priceCell(), COL.fg, 6)
         : `<span class="smooth-price">${priceText}</span>`;
 
-      // On a longer range the price's change is the range's; the rows stay
-      // on the day's move. A move in money names its currency.
-      if (this.changeMode === 2 && q.open === null && !this.full) this.changeMode = 0;
-      const mode = day ? this.changeMode : 0;
-      const sinceOpen = mode === 2 && q.open !== null;
-      const move = this.moved(shown, close, day ? q.open : null, mode);
-      const inUnit = (m) => signed(m.n, retro, m.pct ? "%" : " USD");
+      const mode = day ? this.changeMode : "pct";
+      const move = moveFor(shown, close, mode);
+      const inUnit = (m) => signed(m.n, retro, m.pct ? "%" : ` ${s.currency}`);
       el.change.textContent = inUnit(move);
       el.change.className = `change ${tone(move.n) || "flat"}`;
       el.change.disabled = !day;
-      el.change.setAttribute("aria-label", `${el.change.textContent}. ${day ? "Show the day's change as a percent or an amount, or since the open." : ""}`);
+      el.change.setAttribute("aria-label", `${el.change.textContent}.${day ? " Show the day's change as a percent or an amount." : ""}`);
 
-      this.renderLines({ q, key, day, from, shown, close, scrubbed, mode, sinceOpen, move, inUnit });
-
+      this.renderLines({ q, key, day, from, shown, close, scrubbed, mode, move, inUnit });
       this.drawChart({ s, q, pts, base, day, key });
 
       if (this.full) {
         for (const b of el.ranges.children) b.setAttribute("aria-pressed", String(b.dataset.range === key));
-        this.renderInfo(s, q, pts, key);
+        this.renderInfo(s, q);
+        this.renderListHeader();
         this.renderRows();
+        if (this.menu === "more" || this.menu === "order") this.renderMenu();
       }
 
       const i = scrubbed ? this.scrub : pts.length - 1;
       el.chart.setAttribute("aria-label", `${day ? "The day's chart" : `The ${key} chart`}, made-up prices. Left and right arrows scrub.`);
       el.chart.setAttribute("aria-valuenow", String(Math.round((Math.max(0, i) / Math.max(1, pts.length - 1)) * 100)));
-      this.renderStatus(status, priceText, ((shown - close) / close) * 100, scrubbed);
+      this.renderStatus(q, priceText, ((shown - close) / close) * 100, scrubbed, scrubText);
       this.drawn = q;
       this.onRender && this.onRender();
       return pts;
     }
 
-    // The line under the price and the one under the move, as Stonks' panel
-    // has them. Under the price, the close the move counts from, by its
-    // day's name, with that day's move while the price on top is a trade
-    // since, and a whole day's after hours as long as there's room; while
-    // scrubbed, the close the moment counts from, or the open. Under the
-    // move, its name and the same move in the other unit; a scrubbed moment
-    // keeps only a range's name.
-    renderLines({ q, key, day, from, shown, close, scrubbed, mode, sinceOpen, move, inUnit }) {
+    // Hero strip lines (Hero.qml + Figures.heroLines): sentence case, no
+    // duplicate close move beside After hours, baseline legend on ranges/scrub.
+    renderLines({ q, key, day, from, shown, close, scrubbed, mode, move, inUnit }) {
       const el = this.el;
       const retro = Look.retro;
       const moveOf = (to, at) => {
-        const pct = ((to - at) / at) * 100;
-        return `<span class="${tone(pct) || "flat"}">${mode === 1 ? signed(to - at, retro, "") : signed(pct, retro, "%")}</span>`;
+        const m = moveFor(to, at, mode);
+        return `<span class="${tone(m.n) || "flat"}">${signed(m.n, retro, m.pct ? "%" : "")}</span>`;
       };
-      if (scrubbed && day) el.ext.textContent = sinceOpen ? `OPEN ${money(q.open)}` : `┄ ${from.label} ${money(from.v)}`;
-      else if (scrubbed) el.ext.textContent = "";
-      else {
+      if (scrubbed && day) {
+        el.ext.textContent = `┄ ${from.label} ${money(from.v)}`;
+      } else if (!day) {
+        el.ext.textContent = `┄ ${key} start ${money(close)}`;
+      } else {
         const c = q.close;
-        el.ext.innerHTML = `${c.label} <b>${money(c.v)}</b>${c.from === null ? "" : ` ${moveOf(c.v, c.from)}`}`
-          + (day && c.since && money(q.price) !== money(c.v) ? `<span> · AFTER HOURS ${moveOf(q.price, c.v)}</span>` : "");
+        const showSince = c.since && money(q.price) !== money(c.v);
+        el.ext.innerHTML = `${c.label} <b>${money(c.v)}</b>`
+          + (!showSince && c.from !== null ? ` ${moveOf(c.v, c.from)}` : "")
+          + (showSince ? `<span class="ext-since"> · After hours ${moveOf(q.price, c.v)}</span>` : "");
       }
-      const at = sinceOpen ? q.open : close;
-      const other = move.pct ? { n: shown - at, pct: false } : { n: ((shown - close) / close) * 100, pct: true };
-      const name = scrubbed ? (day ? "" : key) : !day ? key : sinceOpen ? "SINCE OPEN" : q.name;
-      el.cap.innerHTML = `${name ? `${name} ` : ""}<span class="${tone(move.pct ? move.n : other.n) || "flat"}">${inUnit(other)}</span>`;
-      // Drop optional figures from the right, one whole move at a time.
-      while (el.ext.lastElementChild?.tagName === "SPAN" && el.ext.scrollWidth > el.ext.clientWidth) {
+      const otherMode = mode === "abs" ? "pct" : "abs";
+      const other = moveFor(shown, close, otherMode);
+      const name = scrubbed ? (day ? "" : key) : (!day ? key : q.name);
+      el.cap.innerHTML = `${name ? `${name} ` : ""}<span class="${tone(other.n) || "flat"}">${inUnit(other)}</span>`;
+      while (el.ext.lastElementChild?.classList.contains("ext-since") && el.ext.scrollWidth > el.ext.clientWidth) {
         el.ext.lastElementChild.remove();
       }
     }
 
-    drawChart({ s, q, pts, base, day, key }) {
+    drawChart({ pts, base, day, key }) {
       const { ctx, w, h } = Cells.fit(this.el.chart);
-      const mark = (i, v, low) => ({ i, v, low, value: money(v), date: `${pts[i].d.getDate()} ${MONTHS[pts[i].d.getMonth()]} ${pts[i].d.getFullYear()}` });
+      const rangeMark = (i, v, low) => {
+        const d = pts[i].d;
+        const date = key === "1W"
+          ? `${DAYS[d.getDay()].toUpperCase()} ${Market.hhmm(pts[i].m)}`
+          : ["5Y", "ALL"].includes(key)
+            ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+            : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+        return { i, v, low, value: money(v), date };
+      };
+      const marks = day
+        ? Market.dayMarks(pts)
+        : [rangeMark(pts.hiI, pts.hi, false), rangeMark(pts.loI, pts.lo, true)];
       const o = {
         scrub: this.scrub,
         reveal: this.reveal,
@@ -497,62 +786,70 @@
         ticks: day ? day.ticks : [],
         aside: day ? day.aside : 0,
         scale: day && this.holdScale ? day.scale : null,
-        marks: day ? null : [mark(pts.hiI, pts.hi, false), mark(pts.loI, pts.lo, true)],
+        marks,
+        fade: !!day && !day.aside,
+        hoursInk: day && day.aside ? 0.45 : 0.6,
+        hoursAlpha: day && day.aside ? 0.45 : 0.6,
       };
       this.chart = Look.retro
-        ? Cells.drawRetro(ctx, w, h, pts, base, { ...o, pixel: 6, gap: 1, ghost: 0.035 })
+        ? Cells.drawRetro(ctx, w, h, pts, base, { ...o, pixel: 5, gap: 1, ghost: 0.035 })
         : Cells.drawSmooth(ctx, w, h, pts, base, o);
     }
 
-    // The lines under the ranges: the range's low and high with the price
-    // between, beside its open (on 1D) or START, and its volume; then the
-    // past 52 weeks', beside the market cap and P/E.
-    renderInfo(s, q, pts, key) {
-      const retro = Look.retro;
-      const day = key === "1D";
+    // Single figures row (InfoTable.qml): 52 weeks, Volume, Market cap, P/E or P/S.
+    renderInfo(s, q) {
+      const el = this.el;
       const week = rangeSeries(s, "1W", q), year = rangeSeries(s, "1Y", q);
-      const yearLo = Math.min(year.lo, week.lo, q.low ?? Infinity), yearHi = Math.max(year.hi, week.hi, q.high ?? -Infinity);
-      const sessions = day ? 0 : RANGES.find((r) => r[0] === key)[1];
-      const lines = [
-        [key, day ? q.low : pts.lo, day ? q.high : pts.hi,
-          day ? "Open" : "Start", day ? (q.open === null ? "" : money(q.open)) : money(pts[0].v),
-          "Vol", Market.big(day ? q.volume : s.vol * Math.min(sessions, HISTORY_DAYS) * 0.94 + q.volume)],
-        ["52W", yearLo, yearHi, "Mkt cap", `USD ${Market.big(s.shares * q.price)}`, "P/E", (q.price / s.eps).toFixed(1)],
-      ];
-      this.el.info.innerHTML = lines.map(([label, , , k1, v1, k2, v2]) =>
-        `<span>${label}</span><b></b><canvas aria-hidden="true"></canvas><b></b><span class="fact">${k1}</span><b class="fact">${v1}</b><span class="fact">${k2}</span><b class="fact">${v2}</b>`).join("");
-      const kids = this.el.info.children;
-      lines.forEach(([, lo, hi], k) => {
-        kids[k * 8 + 1].textContent = lo === null ? "" : money(lo);
-        kids[k * 8 + 3].textContent = hi === null ? "" : money(hi);
-        Cells.drawRule(kids[k * 8 + 2], retro, [[1, COL.fg, 0.14]], lo === null ? null : (q.price - lo) / (hi - lo || 1));
-      });
-      const [unit] = UNITS[this.changeMode];
-      const [, next] = UNITS[(this.changeMode + 1) % UNITS.length];
-      this.el.unit.innerHTML = Cells.iconSVG(unit, 3, "currentColor");
-      this.el.unit.dataset.tip = `Show ${next}`;
-      this.el.unit.setAttribute("aria-label", `Show every row's change ${next === "since the open" ? next : `as ${next}`}`);
+      const yearLo = Math.min(year.lo, week.lo, q.low ?? Infinity);
+      const yearHi = Math.max(year.hi, week.hi, q.high ?? -Infinity);
+      el.infoLo.textContent = money(yearLo);
+      el.infoHi.textContent = money(yearHi);
+      el.infoLo.className = `info-lo${q.low !== null && q.low <= yearLo ? " down" : ""}`;
+      el.infoHi.className = `info-hi${q.high !== null && q.high >= yearHi ? " up" : ""}`;
+      Cells.drawRule(el.infoRule, Look.retro, [[1, COL.fg, 0.14]], (q.price - yearLo) / (yearHi - yearLo || 1));
+      el.infoVol.textContent = Market.big(q.volume);
+      el.infoCap.textContent = `${s.currency} ${Market.big(s.shares * q.price)}`;
+      const isPE = s.eps !== null && s.eps > 0;
+      el.infoRatioLabel.textContent = isPE ? "P/E" : "P/S";
+      el.infoRatio.textContent = isPE ? (q.price / s.eps).toFixed(1) : (q.price / s.rps).toFixed(1);
     }
 
-    // A row's figures: today's, or, while the day is scrubbed, its price at
-    // that moment, as Stonks' rows follow the pointer.
+    renderListHeader() {
+      const el = this.el;
+      const list = this.activeList();
+      const sort = sortOf(list.order, list.reversed);
+      el.listLabel.textContent = list.label;
+      const listsOpen = this.menu === "list" || this.menu === "manage";
+      el.listBtn.setAttribute("aria-expanded", String(listsOpen));
+      el.listBtn.classList.toggle("open", listsOpen);
+      el.orderLabel.textContent = sort.button;
+      el.unitLabel.textContent = this.changeMode === "abs" ? "±" : "%";
+      el.orderBtn.setAttribute("aria-expanded", String(this.menu === "order"));
+      el.orderBtn.classList.toggle("open", this.menu === "order");
+      el.orderBtn.setAttribute("aria-label", `Sort: ${sort.label}, change as ${this.changeMode === "abs" ? "amount" : "percent"}`);
+    }
+
     rowReading(s) {
       const q = Market.quoteAt(s, this.clock);
       if (this.scrubMinute === null) return q;
       const v = Market.priceAt(q.prints, s.prev, this.scrubMinute);
-      return { price: v, base: s.prev, open: q.open, pct: ((v - s.prev) / s.prev) * 100 };
+      return { price: v, base: s.prev, pct: ((v - s.prev) / s.prev) * 100 };
     }
 
     renderRows() {
       const retro = Look.retro;
-      [...this.el.rows.children].forEach((slot, i) => {
-        const s = this.symbols[i];
+      const slots = [...this.el.rows.querySelectorAll(".row-slot")];
+      slots.forEach((slot) => {
+        const sym = slot.dataset.sym;
+        const s = this.bySym[sym];
         const q = this.rowReading(s);
-        const row = slot.firstElementChild;
-        row.setAttribute("aria-current", String(i === this.sym));
-        row.classList.toggle("selected", i === this.sel && i !== this.sym);
+        const row = slot.querySelector(".row");
+        const isFeat = sym === this.featuredSym;
+        const isSel = sym === this.selectedSym && !isFeat;
+        row.setAttribute("aria-current", String(isFeat));
+        row.classList.toggle("selected", isSel);
         const nums = row.querySelector(".nums");
-        const move = this.moved(q.price, q.base, q.open, this.changeMode);
+        const move = moveFor(q.price, q.base, this.changeMode);
         nums.firstElementChild.textContent = money(q.price);
         nums.lastElementChild.textContent = signed(move.n, retro, move.pct ? "%" : "");
         nums.lastElementChild.className = tone(move.n) || "flat";
@@ -561,18 +858,396 @@
         const o = { scrub: -1, scale: day.scale, aside: day.aside };
         if (retro) Cells.drawRetro(ctx, w, h, day.pts, day.base, { ...o, pixel: 2, gap: 1 });
         else Cells.drawSmooth(ctx, w, h, day.pts, day.base, { ...o, pad: 2, lineWidth: 1.2 });
-        // The × sits beside the symbol: a pixel × in retro, the sign in smooth.
+
+        const symEl = row.querySelector(".sym");
+        const pin = slot.querySelector(".pin");
         const x = slot.querySelector(".x");
+        const pinned = sym === this.pinnedSym;
+        const startLeft = symEl.offsetLeft + symEl.offsetWidth + 6;
+        if (pin) {
+          pin.dataset.pinned = String(pinned);
+          pin.setAttribute("aria-pressed", String(pinned));
+          pin.setAttribute("aria-label", pinned ? `Unpin ${sym} from bar` : `Pin ${sym} to bar`);
+          pin.dataset.tip = pinned ? "Unpin from bar" : "Pin to bar";
+          pin.style.left = `${startLeft}px`;
+          pin.innerHTML = retro ? Cells.spriteSVG(Cells.PIN, 2, "currentColor") : Cells.PIN_SMOOTH_SVG;
+        }
         if (x) {
-          const sym = row.querySelector(".sym");
-          x.style.left = `${sym.offsetLeft + sym.offsetWidth + 8}px`;
+          x.style.left = `${startLeft + 22}px`;
           x.innerHTML = retro ? Cells.spriteSVG(Cells.REMOVE, 2, "currentColor") : "×";
         }
       });
     }
 
-    // A note under the header's icons for a few seconds, as Omarchy's
-    // notification shows after a screenshot.
+    // ---- Menus (List menu, Sort/Unit menu, More menu, Row context menu)
+
+    toggleMenu(kind, trigger) {
+      if (this.menu === kind) this.closeMenu(true);
+      else this.openMenu(kind, trigger);
+    }
+
+    openMenu(kind, trigger, point = null) {
+      this.toggleSheet(false);
+      this.menu = kind;
+      this.menuTarget = trigger || null;
+      this.menuPoint = point;
+      this.el.backdrop.hidden = false;
+      this.el.menu.hidden = false;
+      this.el.menu.dataset.kind = kind;
+      this.el.menu.setAttribute("role", kind === "manage" ? "dialog" : "menu");
+      this.renderListHeader();
+      if (this.el.more) {
+        this.el.more.setAttribute("aria-expanded", String(kind === "more"));
+        this.el.more.classList.toggle("active", kind === "more");
+      }
+      this.renderMenu();
+      this.positionMenu();
+      const first = this.el.menu.querySelector('[aria-checked="true"]') || this.el.menu.querySelector("button");
+      first?.focus({ preventScroll: true });
+    }
+
+    closeMenu(restoreFocus = false) {
+      if (!this.menu) return;
+      const target = this.menuTarget;
+      this.menu = "";
+      this.menuTarget = null;
+      this.menuPoint = null;
+      this.el.backdrop.hidden = true;
+      this.el.menu.hidden = true;
+      this.el.menu.innerHTML = "";
+      this.renderListHeader();
+      if (this.el.more) {
+        this.el.more.setAttribute("aria-expanded", "false");
+        this.el.more.classList.remove("active");
+      }
+      if (restoreFocus && target && this.root.contains(target)) target.focus({ preventScroll: true });
+    }
+
+    renderMenu() {
+      const m = this.el.menu;
+      const retro = Look.retro;
+      const focused = document.activeElement && m.contains(document.activeElement)
+        ? [...m.querySelectorAll('[role^="menuitem"]')].indexOf(document.activeElement) : -1;
+
+      if (this.menu === "list") {
+        m.setAttribute("aria-label", "Watchlists");
+        m.innerHTML = `<div class="choices"></div>
+          <div class="menu-sep" role="separator"></div>
+          <div class="list-actions">
+            <button type="button" role="menuitem" data-act="new"><span aria-hidden="true">+</span> New watchlist</button>
+            <button type="button" role="menuitem" data-act="manage">Manage</button>
+          </div>`;
+        const choices = m.querySelector(".choices");
+        for (const list of this.lists) {
+          const on = list.name === this.listName;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "menu-item";
+          b.setAttribute("role", "menuitemradio");
+          b.setAttribute("aria-checked", String(on));
+          b.dataset.act = "list";
+          b.dataset.val = list.name;
+          b.innerHTML = `<span class="menu-mark" aria-hidden="true">${on ? Cells.CHECK_SVG : ""}</span>
+            <span class="menu-label"></span><span class="menu-detail">${list.symbols.length}</span>`;
+          b.querySelector(".menu-label").textContent = list.label;
+          choices.append(b);
+        }
+        const current = choices.querySelector('[aria-checked="true"]');
+        choices.scrollTop = Math.max(0, current.offsetTop + current.offsetHeight - choices.clientHeight);
+      } else if (this.menu === "manage") {
+        m.setAttribute("aria-label", "Manage watchlists");
+        m.innerHTML = `<div class="list-actions"><strong>Manage watchlists</strong><button data-act="back">Done</button></div>
+          <div class="choices"></div><div class="list-actions"><button data-act="new">+ New watchlist</button></div>`;
+        const choices = m.querySelector(".choices");
+        for (const [i, list] of this.lists.entries()) {
+          if (!i) continue;
+          const row = document.createElement("div");
+          row.className = "manage-row";
+          row.dataset.index = i;
+          row.innerHTML = `<span class="menu-label"></span>
+            <button data-act="up" aria-label="Move up" ${i === 1 ? "disabled" : ""}>↑</button>
+            <button data-act="down" aria-label="Move down" ${i === this.lists.length - 1 ? "disabled" : ""}>↓</button>
+            <button data-act="rename">Rename</button><button data-act="delete">Delete…</button>`;
+          row.firstChild.textContent = list.name;
+          choices.append(row);
+        }
+      } else if (this.menu === "order") {
+        const list = this.activeList();
+        const s = this.feat();
+        const q = Market.quoteAt(s, this.clock);
+        const pctM = moveFor(q.price, q.base, "pct");
+        const absM = moveFor(q.price, q.base, "abs");
+        m.setAttribute("aria-label", "Sort and change unit");
+        m.innerHTML = `<div class="menu-sec">SORT</div>`
+          + SORTS.map((st, idx) => {
+            const on = list.order === st.order && list.reversed === st.reversed;
+            return `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${on}" data-act="sort" data-val="${idx}">`
+              + `<span class="menu-mark" aria-hidden="true">${on ? Cells.CHECK_SVG : ""}</span>`
+              + `<span class="menu-label">${st.label}</span>`
+              + (st.detail ? `<span class="menu-detail">${st.detail}</span>` : "")
+              + `</button>`;
+          }).join("")
+          + `<div class="menu-sep" role="separator"></div>`
+          + `<div class="menu-sec">SHOW CHANGE AS</div>`
+          + [["pct", "Percent", pctM, "%"], ["abs", "Amount", absM, ""]].map(([unit, label, mv, suf]) => {
+            const on = this.changeMode === unit;
+            return `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${on}" data-act="unit" data-val="${unit}">`
+              + `<span class="menu-mark" aria-hidden="true">${on ? Cells.CHECK_SVG : ""}</span>`
+              + `<span class="menu-label">${label}</span>`
+              + `<span class="menu-detail ${tone(mv.n) || "flat"}">${signed(mv.n, retro, suf)}</span></button>`;
+          }).join("");
+      } else if (this.menu === "more") {
+        const bs = this.barSymbol();
+        const bq = Market.quoteAt(bs, this.clock);
+        const soundOn = Sound.on;
+        m.setAttribute("aria-label", "More options");
+        m.innerHTML = `<div class="menu-sec">IN THE BAR</div>`
+          + FORMS.map((f) => {
+            const on = Bar.form === f;
+            return `<button type="button" class="menu-item menu-face" role="menuitemradio" aria-checked="${on}" data-act="bar" data-val="${f}">`
+              + `<span class="menu-mark" aria-hidden="true">${on ? Cells.CHECK_SVG : ""}</span>`
+              + `<span class="face-preview">${pillFaceHTML(f, bs, bq, retro, this.changeMode, { inMenu: true })}</span></button>`;
+          }).join("")
+          + `<div class="menu-sep" role="separator"></div>`
+          + `<button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="${soundOn}" data-act="sounds">`
+          + `<span class="menu-label">Sounds</span>`
+          + `<span class="switch${soundOn ? " on" : ""}" aria-hidden="true"><i></i></span></button>`
+          + `<button type="button" class="menu-item" role="menuitem" data-act="help">`
+          + `<span class="menu-label">Keyboard shortcuts</span>`
+          + `<span class="menu-detail">?</span></button>`;
+        m.querySelectorAll(".face-preview canvas").forEach((cv) => paintPillCanvas(cv, bs, bq, this.clock, retro, true));
+      } else if (this.menu === "row") {
+        const sym = this.rowMenuSym;
+        const pinned = sym === this.pinnedSym;
+        const list = this.activeList();
+        const inNamed = this.listName !== "";
+        const canRemoveAll = this.lists[0].symbols.length > 1;
+        m.setAttribute("aria-label", `Actions for ${sym}`);
+        const items = [
+          `<button type="button" class="menu-item" role="menuitem" data-act="pin" data-val="${sym}"><span class="menu-label">${pinned ? "Unpin from bar" : "Pin to bar"}</span></button>`,
+          `<div class="menu-sep" role="separator"></div>`,
+        ];
+        if (inNamed) {
+          items.push(`<button type="button" class="menu-item" role="menuitem" data-act="remove-list" data-val="${sym}"><span class="menu-label">Remove from </span></button>`);
+        }
+        if (canRemoveAll) {
+          items.push(`<button type="button" class="menu-item" role="menuitem" data-act="remove-all" data-val="${sym}"><span class="menu-label">${inNamed ? "Remove from All" : "Remove"}</span></button>`);
+        }
+        m.innerHTML = items.join("");
+        if (inNamed) m.querySelector('[data-act="remove-list"] .menu-label').append(list.label);
+      }
+
+      if (focused >= 0) {
+        const btns = [...m.querySelectorAll('[role^="menuitem"]')];
+        if (btns[focused]) btns[focused].focus({ preventScroll: true });
+      }
+    }
+
+    positionMenu() {
+      const m = this.el.menu;
+      const pr = this.root.getBoundingClientRect();
+      m.style.top = "";
+      m.style.bottom = "";
+      m.style.left = "";
+      m.style.right = "";
+      if (this.menu === "more") {
+        const br = this.el.more.getBoundingClientRect();
+        m.style.top = `${Math.round(br.bottom - pr.top + 6)}px`;
+        m.style.right = "14px";
+      } else if (this.menu === "list" || this.menu === "manage") {
+        const br = this.el.listBtn.getBoundingClientRect();
+        const below = br.bottom - pr.top + 4;
+        m.style.top = `${Math.round(below + m.offsetHeight < pr.height - 8 ? below : br.top - pr.top - m.offsetHeight - 8)}px`;
+        m.style.left = "14px";
+      } else if (this.menu === "order") {
+        const br = this.el.orderBtn.getBoundingClientRect();
+        const below = Math.round(br.bottom - pr.top + 4);
+        m.style.right = "14px";
+        m.style.top = `${below}px`;
+        if (below + m.offsetHeight > pr.height - 10) {
+          m.style.top = `${Math.max(12, Math.round(br.top - pr.top - m.offsetHeight - 4))}px`;
+        }
+      } else if (this.menu === "row") {
+        const pt = this.menuPoint;
+        const left = Math.max(12, Math.min(pr.width - m.offsetWidth - 12, Math.round((pt ? pt.x : pr.left + 40) - pr.left)));
+        let top = Math.round((pt ? pt.y : pr.top + pr.height / 2) - pr.top);
+        if (top + m.offsetHeight > pr.height - 10) top = Math.max(12, top - m.offsetHeight);
+        m.style.left = `${left}px`;
+        m.style.top = `${top}px`;
+      }
+    }
+
+    handleMenuClick(e) {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const { act, val } = btn.dataset;
+      if (act === "manage" || act === "back") {
+        this.openMenu(act === "manage" ? "manage" : "list", this.el.listBtn);
+      } else if (act === "new" || act === "rename") {
+        this.editList(btn);
+      } else if (this.menu === "manage") {
+        const row = btn.closest(".manage-row");
+        const index = Number(row.dataset.index);
+        if (act === "delete") {
+          row.innerHTML = '<span class="menu-label"></span><button data-act="cancel">Cancel</button><button data-act="confirm">Delete</button>';
+          row.firstChild.textContent = `Delete ${this.lists[index].name}?`;
+          row.querySelector("button").focus({ preventScroll: true });
+          return;
+        }
+        if (act === "confirm") {
+          const [removed] = this.lists.splice(index, 1);
+          if (this.listName === removed.name) this.chooseList("");
+        } else if (act === "up" || act === "down") {
+          const to = index + (act === "up" ? -1 : 1);
+          this.lists.splice(to, 0, ...this.lists.splice(index, 1));
+        }
+        this.openMenu("manage", this.el.listBtn);
+      } else if (act === "list") {
+        this.chooseList(val);
+        this.closeMenu(true);
+      } else if (act === "sort") {
+        const st = SORTS[Number(val)];
+        if (st) {
+          const list = this.activeList();
+          list.order = st.order;
+          list.reversed = st.reversed;
+          this.buildRows();
+          this.render();
+        }
+        this.closeMenu(true);
+      } else if (act === "unit") {
+        this.changeMode = val === "abs" ? "abs" : "pct";
+        this.render();
+        this.closeMenu(true);
+      } else if (act === "bar") {
+        Bar.set(val);
+        this.renderMenu();
+      } else if (act === "sounds") {
+        Sound.press(Look.retro, joining());
+        this.renderMenu();
+      } else if (act === "help") {
+        this.closeMenu(false);
+        this.toggleSheet(true, true);
+      } else if (act === "pin") {
+        this.togglePin(val);
+        this.closeMenu(true);
+      } else if (act === "remove-list") {
+        this.closeMenu(false);
+        this.remove(val, false);
+      } else if (act === "remove-all") {
+        this.closeMenu(false);
+        this.remove(val, true);
+      }
+    }
+
+    editList(btn) {
+      const row = btn.parentElement;
+      const list = this.lists[row.dataset.index];
+      const editor = document.createElement("form");
+      editor.className = "list-editor";
+      editor.innerHTML = `<input aria-label="Watchlist name" placeholder="Watchlist name" autocomplete="off" maxlength="120">
+        <button type="submit" aria-label="Save">✓</button><button type="button" aria-label="Cancel">×</button>
+        <span role="alert"></span>`;
+      row.replaceChildren(editor);
+      const input = editor.querySelector("input");
+      input.value = list?.name || "";
+      const error = editor.querySelector('[role="alert"]');
+      input.oninput = () => { error.textContent = ""; };
+      input.focus();
+      input.select();
+      const cancel = () => this.openMenu(this.menu, this.el.listBtn);
+      editor.querySelector('[type="button"]').onclick = cancel;
+      editor.onkeydown = e => {
+        e.stopPropagation();
+        if (e.key === "Escape") { e.preventDefault(); cancel(); }
+      };
+      editor.onsubmit = e => {
+        e.preventDefault();
+        const name = input.value.replace(/[\p{Cc}\p{Bidi_Control}]/gu, "").replace(/\s+/g, " ").trim();
+        const conflict = this.lists.some(l => l !== list && l.label.toUpperCase() === name.toUpperCase());
+        if (!name || conflict || (!list && this.lists.length > 100)) {
+          error.textContent = !name ? "Name the watchlist" : conflict ? "That name is taken" : "At most 100 watchlists";
+          input.focus();
+          this.positionMenu();
+          return;
+        }
+        if (list) {
+          if (this.listName === list.name) this.listName = name;
+          list.name = list.label = name;
+          this.renderListHeader();
+          cancel();
+        } else {
+          this.lists.push({ name, label: name, symbols: [], order: "manual", reversed: false });
+          this.closeMenu();
+          this.chooseList(name);
+          this.find(true);
+        }
+      };
+    }
+
+    handleMenuKey(e) {
+      if (this.menu === "manage") {
+        if (e.key === "Escape") this.closeMenu(true);
+        e.stopPropagation();
+        return;
+      }
+      const items = [...this.el.menu.querySelectorAll('[role^="menuitem"]')];
+      const idx = items.indexOf(document.activeElement);
+      const k = e.key;
+      if (k === "ArrowDown" || k === "j") {
+        e.preventDefault();
+        e.stopPropagation();
+        items[Math.min(items.length - 1, idx + 1)]?.focus({ preventScroll: true });
+      } else if (k === "ArrowUp" || k === "k") {
+        e.preventDefault();
+        e.stopPropagation();
+        items[Math.max(0, idx < 0 ? 0 : idx - 1)]?.focus({ preventScroll: true });
+      } else if (k === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        items[0]?.focus({ preventScroll: true });
+      } else if (k === "End") {
+        e.preventDefault();
+        e.stopPropagation();
+        items[items.length - 1]?.focus({ preventScroll: true });
+      } else if (k === "Escape"
+        || (this.menu === "list" && k === "w")
+        || (this.menu === "order" && k === "o")
+        || (this.menu === "more" && k === "m")) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeMenu(true);
+      }
+    }
+
+    chooseList(name) {
+      if (this.listName === name) return;
+      this.listName = name;
+      const syms = this.displayedSymbols();
+      if (syms.length && !syms.includes(this.featuredSym)) {
+        this.featuredSym = syms[0];
+        this.scrub = -1;
+      }
+      if (syms.length && !syms.includes(this.selectedSym)) this.selectedSym = syms[0];
+      this.buildRows();
+      this.render();
+    }
+
+    // ---- Notes, toast, screenshot
+
+    say(text, ms = 2600) {
+      if (!this.full) return;
+      clearTimeout(this.timers.note);
+      this.el.footNote.textContent = text;
+      this.el.footNote.hidden = false;
+      this.el.add.hidden = true;
+      this.timers.note = setTimeout(() => {
+        this.el.footNote.hidden = true;
+        this.el.add.hidden = false;
+        this.timers.note = 0;
+      }, ms);
+    }
+
     toast(html, ms) {
       clearTimeout(this.timers.toast);
       this.el.toast.innerHTML = html;
@@ -584,9 +1259,8 @@
       }, ms);
     }
 
-    // In Stonks the camera saves a picture of the chart; here it sounds the
-    // shutter and points to one Stonks made.
     screenshot() {
+      Sound.wake();
       Sound.play(Look.retro, "shutter");
       this.el.camera.innerHTML = Cells.iconSVG("cameraLit", 3, "currentColor");
       this.root.classList.remove("flash");
@@ -595,95 +1269,223 @@
       this.toast(`In Stonks, this saves a picture of the chart. <a href="#screenshot">See one</a>`, 5000);
     }
 
-    // A removal takes the row out, and for 5 seconds "Undo …" shows beside
-    // "+ Find or add a symbol"; Ctrl+Z undoes it until the list next changes.
-    remove(i) {
-      if (this.symbols.length < 2) return;
-      const [s] = this.symbols.splice(i, 1);
-      const shown = this.sym === i;
-      if (this.sym > i || this.sym === this.symbols.length) this.sym--;
-      if (this.sel > i || this.sel === this.symbols.length) this.sel--;
-      // `left` is the chart that took a shown row's place, so its undo can
-      // show the row again if nobody has picked another chart since.
-      const removal = { s, at: i, shown, left: this.feat() };
-      this.removed.push(removal);
+    // ---- Pin, remove, restore, reorder
+
+    togglePin(sym) {
+      if (!sym || !this.lists[0].symbols.includes(sym)) return;
+      this.pinnedSym = this.pinnedSym === sym ? "" : sym;
+      this.render();
+    }
+
+    remove(sym, everywhere = true) {
+      if (!sym) return;
+      const allList = this.lists[0];
+      if (everywhere && allList.symbols.length <= 1) {
+        this.say("Keep at least one symbol");
+        return;
+      }
+      const prevDisplayed = this.displayedSymbols();
+      const prevIdx = prevDisplayed.indexOf(sym);
+      const places = [];
+      const targets = everywhere ? this.lists : [this.activeList()];
+      for (const l of targets) {
+        const at = l.symbols.indexOf(sym);
+        if (at >= 0) {
+          places.push({ list: l, at });
+          l.symbols.splice(at, 1);
+        }
+      }
+      if (!places.length) return;
+      const wasFeatured = this.featuredSym === sym;
+      const wasPinned = everywhere && this.pinnedSym === sym;
+      if (wasPinned) this.pinnedSym = "";
+      const nextDisplayed = this.displayedSymbols();
+      const neighbor = nextDisplayed[Math.min(prevIdx, nextDisplayed.length - 1)] || allList.symbols[0];
+      if (wasFeatured && neighbor) this.featuredSym = neighbor;
+      if (nextDisplayed.length) this.selectedSym = neighbor;
+      const removal = { sym, places, wasFeatured, left: this.featuredSym, wasPinned };
       this.undoable = removal;
+      Sound.wake();
       Sound.play(Look.retro, "remove");
       clearTimeout(this.timers.undo);
-      this.el.undo.textContent = `Undo ${s.sym}`;
+      this.el.undo.textContent = `Undo ${sym}`;
       this.el.undo.hidden = false;
       this.timers.undo = setTimeout(() => { this.el.undo.hidden = true; }, 5000);
       this.listChanged();
       this.el.rows.classList.add("calm");
     }
-    // A removed row back in its old place, and selected, as Stonks puts
-    // it back; its chart shows again if the removal moved the chart off it
-    // and the chart is still the one it moved to.
-    restore({ s, at, shown, left }) {
-      const inside = this.root.contains(document.activeElement); // before Undo hides, losing focus
-      this.removed = this.removed.filter((r) => r.s !== s);
-      const place = Math.min(at, this.symbols.length);
-      const back = shown && this.feat() === left;
-      this.symbols.splice(place, 0, s);
-      if (back) this.sym = place;
-      else if (this.sym >= place) this.sym++;
-      this.sel = place;
+
+    restore(rec) {
+      const inside = this.root.contains(document.activeElement);
+      for (const { list, at } of rec.places) {
+        if (this.lists.includes(list) && !list.symbols.includes(rec.sym)) {
+          list.symbols.splice(Math.min(at, list.symbols.length), 0, rec.sym);
+        }
+      }
+      if (rec.wasFeatured && this.featuredSym === rec.left) this.featuredSym = rec.sym;
+      if (rec.wasPinned && !this.pinnedSym) this.pinnedSym = rec.sym;
+      this.selectedSym = rec.sym;
       this.undoable = null;
       clearTimeout(this.timers.undo);
       this.el.undo.hidden = true;
       this.listChanged(inside);
     }
+
     undo() {
-      if (!this.undoable) return;
+      if (!this.undoable) { this.say("Nothing to undo"); return; }
+      Sound.wake();
       Sound.play(Look.retro, "undo");
       this.restore(this.undoable);
     }
-    // "+ Find or add a symbol" searches in Stonks; the demo's four are all it has,
-    // so it puts back the one removed last.
-    putBack() {
-      const last = this.removed[this.removed.length - 1];
-      if (!last) {
-        this.toast("In Stonks, this searches by name or symbol.", 3000);
+
+    find(filling = false) {
+      const box = this.root.querySelector(".finder");
+      const input = box.querySelector("input");
+      const results = box.querySelector(".matches");
+      const list = this.activeList();
+      const done = box.querySelector(".finish");
+      done.hidden = !filling;
+      const close = () => { box.hidden = true; this.el.add.focus({ preventScroll: true }); };
+      done.onclick = close;
+      let current;
+      const highlight = row => {
+        current?.classList.remove("current");
+        current = row;
+        current?.classList.add("current");
+      };
+      const filter = () => {
+        const query = input.value.trim().toLowerCase();
+        // Added rows come first, then the remaining symbols in All's order.
+        const pool = filling
+          ? Array.from(new Set([...list.symbols, ...this.lists[0].symbols]), sym => this.bySym[sym])
+          : this.all;
+        const matches = pool.filter(s => (s.sym + " " + s.name).toLowerCase().includes(query));
+        results.innerHTML = matches.map(({ sym, name }) =>
+          `<button type="button" class="menu-item" data-sym="${sym}" ${filling && list.symbols.includes(sym) ? "disabled" : ""}><span class="menu-label">${sym}<small>${name}</small></span>`
+          + `<span class="menu-detail">${list.symbols.includes(sym) ? (filling ? "Added" : "Show") : "Add"}</span></button>`
+        ).join("") || '<p role="status">Try one of the six demo symbols.</p>';
+        highlight(results.querySelector("button:enabled"));
+      };
+      results.onpointermove = e => {
+        const row = e.target.closest("button:enabled");
+        if (row && row !== current && e.pointerType === "mouse") {
+          if (results.contains(document.activeElement)) input.focus({ preventScroll: true });
+          highlight(row);
+        }
+      };
+      results.onfocusin = e => highlight(e.target);
+      box.onfocusout = e => { if (!box.contains(e.relatedTarget)) box.hidden = true; };
+      results.onmousedown = e => e.preventDefault();
+      box.onkeydown = e => {
+        e.stopPropagation();
+        if (e.key === "Escape") { e.preventDefault(); close(); }
+        if (e.target === done) return;
+        if (e.target === input && e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          current?.click();
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const rows = [...results.querySelectorAll("button:enabled")];
+          const next = rows[rows.indexOf(current) + (e.key === "ArrowDown" ? 1 : -1)];
+          if (next) {
+            if (e.target === input) highlight(next);
+            else next.focus({ preventScroll: true });
+            next.scrollIntoView({ block: "nearest" });
+          }
+        }
+      };
+      results.onclick = e => {
+        const sym = e.target.closest("button")?.dataset.sym;
+        if (!sym) return;
+        if (filling) input.focus({ preventScroll: true });
+        else close();
+        this.selectedSym = sym;
+        if (list.symbols.includes(sym)) {
+          this.setSymbol(sym);
+        } else {
+          for (const target of [this.lists[0], list]) {
+            if (!target.symbols.includes(sym)) target.symbols.unshift(sym);
+          }
+          if (this.undoable?.sym === sym) { this.undoable = null; this.el.undo.hidden = true; }
+          Sound.play(Look.retro, "add");
+          this.listChanged();
+          if (filling) { input.value = ""; filter(); results.scrollTop = 0; }
+        }
+      };
+      input.oninput = filter;
+      input.value = "";
+      box.hidden = false;
+      filter();
+      input.focus();
+    }
+
+    moveSelected(delta) {
+      const list = this.activeList();
+      if (list.order !== "manual") {
+        this.say("Switch to manual order to move rows");
         return;
       }
-      Sound.play(Look.retro, "add");
-      this.restore(last);
+      const from = list.symbols.indexOf(this.selectedSym);
+      const to = from + delta;
+      if (from < 0 || to < 0 || to >= list.symbols.length) return;
+      list.symbols.splice(from, 1);
+      list.symbols.splice(to, 0, this.selectedSym);
+      this.listChanged(this.root.contains(document.activeElement));
     }
-    // The rows are drawn again. Focus that was on a row or a control that's
-    // gone moves to the selected row, so the demo's keys, Ctrl+Z among
-    // them, keep working.
+
     listChanged(inside = this.root.contains(document.activeElement)) {
       this.buildRows();
       this.render();
       const now = document.activeElement;
       if (inside && (!this.root.contains(now) || now.offsetParent === null)) {
-        this.el.rows.children[this.sel].firstElementChild.focus({ preventScroll: true });
+        const btn = this.el.rows.querySelector(`.row-slot[data-sym="${this.selectedSym}"] .row`)
+          || this.el.rows.querySelector(".row");
+        (btn || this.el.chart).focus({ preventScroll: true });
       }
     }
 
-    setSymbol(i) {
+    setSymbol(sym) {
       this.stopReplay();
-      this.sym = (i + this.symbols.length) % this.symbols.length;
+      if (typeof sym === "number") {
+        const syms = this.displayedSymbols();
+        if (!syms.length) return;
+        sym = syms[(sym + syms.length) % syms.length];
+      }
+      if (!this.bySym[sym]) return;
+      this.featuredSym = sym;
       this.scrub = -1;
       this.render();
     }
+
+    stepSymbol(d) {
+      const syms = this.displayedSymbols();
+      if (!syms.length) return;
+      const cur = Math.max(0, syms.indexOf(this.featuredSym));
+      const next = syms[(cur + d + syms.length) % syms.length];
+      this.selectedSym = next;
+      this.setSymbol(next);
+    }
+
     setRange(key) {
       this.stopReplay();
       this.range = key;
       this.scrub = -1;
       this.render();
     }
+
     stepRange(d) {
       const keys = RANGES.map((r) => r[0]);
       const k = keys.indexOf(this.range);
       this.setRange(keys[Math.max(0, Math.min(keys.length - 1, k + d))]);
     }
-    // The change's unit steps: a percent, an amount, since the open.
+
+    // Toggle between percent (%) and amount (±) — no obsolete open unit.
     cycleChange() {
-      const canOpen = this.full || this.quote().open !== null;
-      this.changeMode = (this.changeMode + 1) % (canOpen ? 3 : 2);
+      this.changeMode = this.changeMode === "pct" ? "abs" : "pct";
       this.render();
     }
+
     endScrub() {
       this.stopReplay();
       this.scrub = -1;
@@ -691,8 +1493,6 @@
       this.render();
     }
 
-    // The scrub moved onto print `i`: the pointer strikes a bar as it moves
-    // onto it, and each key step, `again`, strikes the same bar too.
     scrubTo(i, again) {
       this.stopReplay();
       this.scrub = i;
@@ -705,80 +1505,124 @@
     scrubAt(clientX) {
       const { pts } = this.series();
       if (!pts.length) return;
-      const r = this.el.chart.getBoundingClientRect();
-      this.scrubTo(nearest(pts, Math.max(0, Math.min(1, (clientX - r.left) / r.width))), false);
+      this.scrubTo(nearest(pts, this.chart, this.el.chart, clientX), false);
     }
 
-    // The chart draws in behind the replay's scrub.
-    replay() {
+    // User-triggered replay plays sound; under reduced motion it plays the
+    // chart's melody without sweeping the chart. Auto attract-mode runs only
+    // visually without sound and never runs under reduced motion.
+    replay({ auto = false } = {}) {
       this.stopReplay();
       const { pts } = this.series();
-      if (!pts.length || reducedMotion.matches) { this.scrub = -1; this.render(); return; }
+      if (!pts.length) return;
+      if (reducedMotion.matches) {
+        if (auto) return;
+        Sound.wake();
+        this.scrub = -1;
+        this.reveal = 1;
+        this.render();
+        this.stopAudio = audioReplay(pts, this.chart, () => { this.stopAudio = null; });
+        return;
+      }
+      if (!auto) Sound.wake();
       this.stopSweep = sweep(pts, this.chart, (i, reveal) => {
         if (i < 0) this.stopSweep = null;
         this.scrub = i;
         this.reveal = reveal;
         this.render();
-      });
+      }, { auto });
     }
+
     stopReplay() {
       if (this.stopSweep) this.stopSweep();
       this.stopSweep = null;
+      if (this.stopAudio) this.stopAudio();
+      this.stopAudio = null;
       this.reveal = 1;
     }
 
-    toggleSheet(open) {
+    toggleSheet(open, moveFocus = false) {
       if (!this.el.sheet) return;
-      this.el.sheet.hidden = !(open ?? this.el.sheet.hidden);
-      this.el.help.dataset.tip = this.el.sheet.hidden ? "Show the keys" : "Hide the keys";
+      const next = open ?? !this.sheetOpen;
+      if (next) this.closeMenu(false);
+      this.sheetOpen = next;
+      this.el.sheet.hidden = !next;
+      if (moveFocus) {
+        if (next) {
+          this.el.sheet.scrollTop = 0;
+          this.el.sheetClose.focus({ preventScroll: true });
+          this.el.sheetClose.scrollIntoView({ block: "nearest" });
+        } else this.el.chart.focus({ preventScroll: true });
+      }
     }
 
     key(e) {
       if (e.metaKey || e.altKey) return;
+      if (this.menu) return;
       const k = e.key;
       if (e.ctrlKey) {
-        // Ctrl+Z undoes a removal here; every other Ctrl key stays the browser's.
-        if (this.full && k.toLowerCase() === "z" && this.undoable) { e.preventDefault(); this.undo(); }
+        if (!this.full) return;
+        if (k.toLowerCase() === "z") { e.preventDefault(); this.undo(); }
+        else if (k === "ArrowUp") { e.preventDefault(); this.moveSelected(-1); }
+        else if (k === "ArrowDown") { e.preventDefault(); this.moveSelected(1); }
         return;
       }
       const onButton = e.target.tagName === "BUTTON";
       const { pts } = this.series();
       let handled = true;
-      if (k === "?" && this.full) this.toggleSheet();
+      if (k === "?" && this.full) this.toggleSheet(undefined, true);
       else if (k === "Escape") {
-        if (this.el.sheet && !this.el.sheet.hidden) this.toggleSheet(false);
+        if (this.sheetOpen) this.toggleSheet(false, true);
         else if (this.scrub >= 0) this.endScrub();
         else handled = false;
+      } else if (this.sheetOpen) {
+        handled = false;
       } else if (["ArrowLeft", "h", "ArrowRight", "l"].includes(k) && pts.length) {
-        // h and l scrub too, as in Stonks' panel.
         const from = this.scrub >= 0 ? this.scrub : pts.length - 1;
         this.scrubTo(Math.max(0, Math.min(pts.length - 1, from + (k === "ArrowLeft" || k === "h" ? -1 : 1))), true);
       } else if (!this.full) handled = false;
       else if (k === "[" || k === "]") this.stepRange(k === "[" ? -1 : 1);
-      else if (k === "a" || k === "/") this.putBack();
-      else if (k === "Delete" || k === "Backspace") this.remove(this.sel);
-      else if (k === "ArrowUp" || k === "ArrowDown") {
-        this.sel = (this.sel + (k === "ArrowUp" ? -1 : 1) + this.symbols.length) % this.symbols.length;
-        // Keep focus on the selected row, so Enter on it shows that row.
-        if (e.target.classList.contains("row")) this.el.rows.children[this.sel].firstElementChild.focus();
+      else if (k === "a" || k === "/") this.find();
+      else if (k === "p") this.togglePin(this.selectedSym);
+      else if (k === "u") this.cycleChange();
+      else if (k === "w") this.openMenu("list", this.el.listBtn);
+      else if (k === "o") this.openMenu("order", this.el.orderBtn);
+      else if (k === "m") this.openMenu("more", this.el.more);
+      else if (k === "x" || k === "Delete" || k === "Backspace") { if (!e.repeat) this.remove(this.selectedSym, this.listName === ""); }
+      else if (["ArrowUp", "k", "ArrowDown", "j", "Home", "End"].includes(k)) {
+        const syms = this.displayedSymbols();
+        if (!syms.length) return;
+        const cur = Math.max(0, syms.indexOf(this.selectedSym));
+        let next = cur;
+        if (k === "Home") next = 0;
+        else if (k === "End") next = syms.length - 1;
+        else next = (cur + (k === "ArrowUp" || k === "k" ? -1 : 1) + syms.length) % syms.length;
+        this.selectedSym = syms[next];
+        if (e.target.classList.contains("row")) {
+          this.el.rows.querySelector(`.row-slot[data-sym="${this.selectedSym}"] .row`)?.focus({ preventScroll: true });
+        }
         this.renderRows();
-      } else if ((k === "Enter" || k === " ") && !onButton) this.setSymbol(this.sel);
+      } else if ((k === "Enter" || k === " ") && !onButton) this.setSymbol(this.selectedSym);
       else handled = false;
       if (handled) e.preventDefault();
     }
   }
 
-  // ---- The hero's panel
+  // ---- The hero's panel (6 made-up arcade listings, 3 watchlists)
 
-  const hero = new Popup(document.getElementById("demo"), { symbols: Market.SYMBOLS, clock: HERO_CLOCK, full: true });
+  const hero = new Popup(document.getElementById("demo"), {
+    symbols: Market.SYMBOLS,
+    lists: Market.LISTS,
+    clock: HERO_CLOCK,
+    full: true,
+  });
 
   const recording = document.getElementById("recording");
   const video = recording.querySelector("video");
   document.querySelector(".watch").addEventListener("click", () => {
     recording.showModal();
-    video.play().catch(() => {}); // The native play button still works if playback needs a tap.
+    video.play().catch(() => {});
   });
-  // A link to the film opens on the poster. Only a click starts the sound.
   function showLinkedFilm() {
     if (location.hash === "#film") {
       video.preload = "metadata";
@@ -802,8 +1646,6 @@
   const clockDigits = daySection.querySelector(".clock-digits");
   const track = daySection.querySelector(".day-track");
   const LAST = 23 * 60 + 55;
-  // Give the regular session nearly half the scroll. Within each session
-  // equal distances move the clock by equal amounts.
   const STOPS = [[0, Market.PRE], [0.2, Market.OPEN], [0.65, Market.CLOSE], [1, LAST]];
   function clockFor(p) {
     for (let i = 1; i < STOPS.length; i++) {
@@ -830,8 +1672,6 @@
     return Math.max(0, Math.min(1, (top - track.getBoundingClientRect().top) / Math.max(1, travel)));
   }
 
-  // Sound only the price on screen. Leave room for a note to ring and
-  // give the bell the beat to itself, even when a wheel step crosses it.
   const bells = [Market.OPEN, Market.CLOSE];
   let nextNote = 0, lastBell = 0;
   function showDay(p, quiet) {
@@ -841,7 +1681,6 @@
     const bar = dayPop.setClock(now);
     const changed = bar !== undefined && dayPop.chimed !== bar;
     if (bellNamed && (quiet || now < lastBell || now >= lastBell + 60)) nameBell(0);
-    // A small reversal at the bell shouldn't strike it twice.
     if (quiet || now < lastBell - 10) lastBell = 0;
     if (quiet || !Sound.heard) {
       if (changed) dayPop.chimed = bar;
@@ -861,8 +1700,6 @@
     }
   }
 
-  // Follow the latest scroll position, never a queue of wheel events.
-  // Ease big steps over a few frames. Small trackpad moves land directly.
   let position = 0, target = 0, frame = 0, lastFrame = 0;
   function advance(time) {
     const dt = lastFrame ? time - lastFrame : 16;
@@ -889,8 +1726,6 @@
     }
   }
 
-  // Name a bell when the speakers play it, only while the clock is still
-  // in that hour. The three labels share a grid cell so nothing moves.
   const place = daySection.querySelector(".clock-place");
   place.innerHTML = [place.textContent, "OPENING BELL", "CLOSING BELL"].map((t, i) => `<span${i ? "" : ' class="shown"'}>${t}</span>`).join("");
   let bellNamed = 0;
@@ -917,83 +1752,63 @@
   }
   addEventListener("scroll", () => followScroll(), { passive: true });
   reducedMotion.addEventListener("change", setDayMode);
-  addEventListener("load", setDayMode); // a restored scroll lands mid-day
+  addEventListener("load", setDayMode);
 
-  // Both bars follow the same stock and open the same chart.
+  // ---- Both bars follow the pinned stock (or the featured stock) and open the panel.
 
   const pills = document.querySelectorAll(".pill");
-  const formButtons = document.querySelectorAll(".forms button");
-  const FORMS = ["sparkline", "full", "arrow", "text", "icon"];
-  let form = "sparkline";
 
   function renderPill() {
-    const s = hero.feat();
+    const s = hero.barSymbol();
     const q = Market.quoteAt(s, HERO_CLOCK);
-    const t = tone(q.pct);
-    const color = t === "up" ? COL.up : t === "down" ? COL.down : COL.fg;
+    const move = moveFor(q.price, q.base, hero.changeMode);
     const small = innerWidth <= 640;
-    const change = `<span class="${t || "flat"}">${signed(q.pct, Look.retro, "%")}</span>`;
-    const sym = `<span>${s.sym}</span>`;
-    let html;
-    const price = `<span>${money(q.price)}</span>`;
-    const line = form === "sparkline" || form === "full";
-    if (line) {
-      html = `<canvas aria-hidden="true" style="width:${small ? 39 : 51}px;height:${small ? 16 : 22}px"></canvas>${sym}${form === "full" ? price : ""}${change}`;
-    } else if (form === "arrow") {
-      const angle = Math.min(45, (Math.abs(q.pct) / 5) * 45) * Math.sign(q.pct);
-      html = `<span class="arrow ${t}" aria-hidden="true" style="transform:rotate(${-angle}deg)">➜</span>${sym}${change}`;
-    } else if (form === "text") {
-      html = `${sym}${price}${change}`;
-    } else {
-      // The day's animal: the bull up, the bear down, nothing on a flat day.
-      html = t ? Cells.spriteSVG(Cells.sprite(t === "up", false), 2, color) : "";
-    }
-    const day = line ? Market.dayAt(s, HERO_CLOCK) : null;
-    const label = `Stonks ticker with ${{ sparkline: "a sparkline", full: "a sparkline and price", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[form]}. Demo change for ${s.sym}, ${signed(q.pct, false, "%")}. Click for the chart and watchlist. Right-click to switch style.`;
+    const html = pillFaceHTML(Bar.form, s, q, Look.retro, hero.changeMode, { inMenu: false, small });
+    const pinNote = hero.pinnedSym ? " Pinned." : "";
+    const label = `Stonks ticker with ${{ sparkline: "a sparkline", full: "a sparkline and price", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[Bar.form]}. Made-up demo change for ${s.sym}, ${signed(move.n, false, move.pct ? "%" : " USD")}.${pinNote} Click for the chart and watchlist. Right-click to switch style.`;
     for (const pill of pills) {
       pill.innerHTML = html;
-      pill.classList.toggle("full", form === "full");
+      pill.classList.toggle("full", Bar.form === "full");
+      pill.classList.toggle("pinned", !!hero.pinnedSym);
       pill.setAttribute("aria-label", label);
-      if (!day) continue;
-      const { ctx, w, h } = Cells.fit(pill.querySelector("canvas"));
-      if (Look.retro) Cells.drawRetro(ctx, w, h, day.pts, day.base, { pixel: small ? 2 : 3, gap: 1, scrub: -1, aside: day.aside });
-      else Cells.drawSmooth(ctx, w, h, day.pts, day.base, { pad: 2, scrub: -1, lineWidth: 1.5, aside: day.aside });
+      paintPillCanvas(pill.querySelector("canvas"), s, q, HERO_CLOCK, Look.retro, small);
     }
-    formButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.form === form)));
+    formButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.form === Bar.form)));
   }
-  const setForm = (f) => { form = f; renderPill(); };
+
   let wheelSum = 0, wheelAt = 0;
   for (const pill of pills) {
     pill.addEventListener("click", () => {
       hero.toggleSheet(false);
+      hero.closeMenu(false);
       hero.el.chart.focus({ preventScroll: true });
       hero.root.scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
     });
-    pill.addEventListener("contextmenu", (e) => { e.preventDefault(); setForm(FORMS[(FORMS.indexOf(form) + 1) % FORMS.length]); });
+    pill.addEventListener("contextmenu", (e) => { e.preventDefault(); Bar.cycle(); });
     pill.addEventListener("wheel", (e) => {
       e.preventDefault();
+      if (hero.pinnedSym) return; // BarWidget.qml: pinned stock stays locked in the bar
       wheelSum += e.deltaY;
       const now = performance.now();
       if (Math.abs(wheelSum) < 40 || now - wheelAt < 120) return;
       const d = wheelSum > 0 ? 1 : -1;
       wheelSum = 0; wheelAt = now;
-      hero.sel = (hero.sym + d + hero.symbols.length) % hero.symbols.length;
-      hero.setSymbol(hero.sel);
+      hero.stepSymbol(d);
     }, { passive: false });
   }
-  formButtons.forEach((b) => b.addEventListener("click", () => setForm(b.dataset.form)));
+  formButtons.forEach((b) => b.addEventListener("click", () => Bar.set(b.dataset.form)));
+  Bar.on(renderPill);
   hero.onRender = renderPill;
 
-  // ---- Themes, in either look: real renders of the same screen. The
-  // ground behind the picture is the theme's own.
+  // ---- Themes, in either look: real renders of the same screen.
 
   const THEMES = [
-    ["tokyo-night", "Tokyo Night", "#1A1B26"], ["catppuccin", "Catppuccin", "#1E1E2E"], ["ethereal", "Ethereal", "#060B1E"],
+    ["tokyo-night", "Tokyo Night", "#1A1B26"], ["anduril-bluechip", "Anduril Bluechip", "#0A0B0C"], ["catppuccin", "Catppuccin", "#1E1E2E"], ["ethereal", "Ethereal", "#060B1E"],
     ["everforest", "Everforest", "#2D353B"], ["gruvbox", "Gruvbox", "#282828"], ["hackerman", "Hackerman", "#0B0C16"],
-    ["kanagawa", "Kanagawa", "#1F1F28"], ["last-horizon", "Last Horizon", "#0C0B0C"], ["lumon", "Lumon", "#16242D"],
+    ["jade-horse", "Jade Horse", "#142620"], ["kanagawa", "Kanagawa", "#1F1F28"], ["last-horizon", "Last Horizon", "#0C0B0C"], ["lumon", "Lumon", "#16242D"],
     ["matte-black", "Matte Black", "#121212"], ["miasma", "Miasma", "#222222"], ["nord", "Nord", "#2E3440"],
     ["osaka-jade", "Osaka Jade", "#111C18"], ["retro-82", "Retro 82", "#05182E"], ["ristretto", "Ristretto", "#2C2525"],
-    ["solitude", "Solitude", "#101315"], ["vantablack", "Vantablack", "#000000"],
+    ["solitude", "Solitude", "#101315"], ["starship", "Starship", "#1C1C1E"], ["vantablack", "Vantablack", "#000000"],
     ["catppuccin-latte", "Catppuccin Latte", "#EFF1F5", true], ["flexoki-light", "Flexoki Light", "#FFFCF0", true],
     ["lupine", "Lupine", "#FAFAFA", true], ["rose-pine", "Rosé Pine", "#FAF4ED", true], ["white", "White", "#FFFFFF", true],
   ];
@@ -1013,7 +1828,7 @@
     const next = new Image();
     next.src = src;
     try { await next.decode(); } catch { /* shown below as it loads */ }
-    if (src !== themeSrc(theme[0], Look.value)) return; // a later choice won
+    if (src !== themeSrc(theme[0], Look.value)) return;
     themeImg.src = src;
     themeImg.alt = `The ${name} theme with the ${look} chart and watchlist.`;
     themeGround.style.backgroundColor = ground;
@@ -1035,15 +1850,12 @@
   // ---- Look shortcut: s switches between smooth and retro anywhere on the page.
 
   document.addEventListener("keydown", (e) => {
-    if (e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.metaKey || e.altKey || e.ctrlKey || e.repeat) return;
     if (e.target.closest("dialog, input, textarea, select, [contenteditable]")) return;
     if (e.key === "s") Look.toggle();
   });
 
-  // ---- The speakers: the bar's and each panel's say whether sound is on,
-  // off, or on and waiting for the reader's first click or key, which the
-  // browser needs before anything sounds; and a press starts it, or turns
-  // it on or off.
+  // ---- The topbar speaker button, synced with Sound and More menu.
 
   const SPEAKER = {
     on: ["soundOn", "Turn sounds off"],
@@ -1061,41 +1873,41 @@
       b.dataset.tip = label;
     });
   }
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-sound-toggle]")) Sound.press(Look.retro, joining()); });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-sound-toggle]")) return;
+    const activeAuto = hero.stopSweep && hero.stopSweep.join;
+    Sound.press(Look.retro, joining());
+    if (Sound.on && activeAuto) hero.stopSweep.join();
+  });
   Sound.onChange(paintSpeakers);
 
   // The hero's invitation: while sound waits for the reader's first click
-  // or key, a button over the empty corner of the demo's day, after its
-  // close, below its baseline, replays it with its sound. It goes once
-  // sound has started or is off, and with it the only chart it shows on.
+  // or key, a button in the empty corner of the demo's day replays it with
+  // its sound (and under reduced motion, hears the replay without sweeping).
   const hear = document.createElement("button");
   hear.type = "button";
   hear.className = "hear";
   hear.hidden = true;
   hear.innerHTML = `<span class="speaker-icon" aria-hidden="true">${Cells.iconSVG("soundOn", 3, "currentColor")}</span>Hear <span class="hear-long">the replay</span><span class="hear-short">it</span>`;
   hero.el.chart.after(hear);
-  // A press on it starts the audio, which would hide it before the press
-  // ends and its click lands: it stays until its click, or a moment after
-  // a press that ends without one, as one dragged off it; a press again
-  // within that moment holds it anew.
   let held = false, release = 0;
   const letGo = () => { clearTimeout(release); held = false; paintHear(); };
   for (const type of ["pointerdown", "keydown"]) hear.addEventListener(type, () => { clearTimeout(release); held = true; });
-  // It joins a replay already drawing, as its press starts the sound;
-  // with none drawing, it starts one.
-  hear.addEventListener("click", () => { if (!hero.stopSweep) hero.replay(); letGo(); });
+  hear.addEventListener("click", () => {
+    Sound.wake();
+    if (hero.stopSweep) hero.stopSweep.join();
+    else hero.replay();
+    letGo();
+  });
   for (const type of ["pointerup", "pointercancel", "keyup"]) {
     addEventListener(type, () => { if (held) { clearTimeout(release); release = setTimeout(letGo, 300); } });
   }
-  // Going while focused, it hands focus to the chart it replays, so the
-  // demo's keys go on working.
   const paintHear = () => {
-    const gone = !Sound.on || (Sound.heard && !held) || reducedMotion.matches;
+    const gone = !Sound.on || (Sound.heard && !held);
     if (gone && document.activeElement === hear) hero.el.chart.focus({ preventScroll: true });
     hear.hidden = gone;
   };
   Sound.onChange(paintHear);
-  reducedMotion.addEventListener("change", paintHear);
 
   // ---- Sound test: a made-up day to run the pointer along, and every
   // sound on a pad of its own, in the page's look's voice.
@@ -1104,22 +1916,28 @@
   const stripDay = Market.dayAt(Market.SYMBOLS[0], Market.POST_END);
   const stripPts = stripDay.pts;
   const soundState = document.querySelector(".sound-state");
-  let stripScrub = -1, stripReveal = 1, stripChart = null, stripChimed = -1, stopStrip = null;
+  let stripScrub = -1, stripReveal = 1, stripChart = null, stripChimed = -1, stopStrip = null, stopStripAudio = null;
+
+  function stopStripAll() {
+    if (stopStrip) stopStrip();
+    stopStrip = null;
+    if (stopStripAudio) stopStripAudio();
+    stopStripAudio = null;
+    stripReveal = 1;
+  }
 
   function drawStrip() {
     const { ctx, w, h } = Cells.fit(strip);
-    const o = { scrub: stripScrub, reveal: stripReveal, ticks: stripDay.ticks };
+    const o = { scrub: stripScrub, reveal: stripReveal, ticks: stripDay.ticks, fade: true };
     stripChart = Look.retro
-      ? Cells.drawRetro(ctx, w, h, stripPts, stripDay.base, { ...o, pixel: 6, gap: 1, ghost: 0.035 })
+      ? Cells.drawRetro(ctx, w, h, stripPts, stripDay.base, { ...o, pixel: 5, gap: 1, ghost: 0.035 })
       : Cells.drawSmooth(ctx, w, h, stripPts, stripDay.base, o);
     const p = stripPts[stripScrub >= 0 ? stripScrub : stripPts.length - 1];
     strip.setAttribute("aria-valuenow", String(Math.round(p.x * 100)));
     strip.setAttribute("aria-valuetext", `${Market.hhmm(p.m)}, ${money(p.v)}`);
   }
   function stripTo(i, again) {
-    if (stopStrip) stopStrip();
-    stopStrip = null;
-    stripReveal = 1;
+    stopStripAll();
     stripScrub = i;
     drawStrip();
     const bar = i < 0 ? -1 : Sound.barAt(stripChart, stripPts[i].x);
@@ -1127,8 +1945,15 @@
     stripChimed = bar;
   }
   function stripReplay() {
-    stripTo(-1);
-    if (reducedMotion.matches) return;
+    stopStripAll();
+    stripScrub = -1;
+    stripReveal = 1;
+    drawStrip();
+    Sound.wake();
+    if (reducedMotion.matches) {
+      stopStripAudio = audioReplay(stripPts, stripChart, () => { stopStripAudio = null; });
+      return;
+    }
     stopStrip = sweep(stripPts, stripChart, (i, reveal) => {
       if (i < 0) stopStrip = null;
       stripScrub = i;
@@ -1137,12 +1962,11 @@
     });
   }
   const stripAt = (e) => {
-    const r = strip.getBoundingClientRect();
-    stripTo(nearest(stripPts, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))), false);
+    stripTo(nearest(stripPts, stripChart, strip, e.clientX), false);
   };
   strip.addEventListener("pointermove", (e) => { if (!stopStrip) stripAt(e); });
   strip.addEventListener("pointerdown", (e) => { if (!stopStrip) stripAt(e); });
-  strip.addEventListener("pointerleave", () => { if (!stopStrip) stripTo(-1); });
+  strip.addEventListener("pointerleave", () => { if (!stopStrip && stripScrub >= 0) stripTo(-1); });
   strip.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -1153,13 +1977,17 @@
     const pad = e.target.closest("[data-sound]");
     if (!pad) return;
     if (pad.dataset.sound === "replay") stripReplay();
-    else Sound.play(Look.retro, pad.dataset.sound);
+    else {
+      stopStripAll();
+      Sound.wake();
+      Sound.play(Look.retro, pad.dataset.sound);
+    }
   });
 
   function paintSoundState() {
     if (!Sound.on) soundState.textContent = "Sound is off. Click the speaker to turn it on.";
     else if (!Sound.heard) soundState.textContent = "Click or press a key to hear the sounds.";
-    else soundState.textContent = `Press s to hear ${Look.retro ? 'Smooth' : 'Retro'} instead.`;
+    else soundState.textContent = `Press s to hear ${Look.retro ? "Smooth" : "Retro"} instead.`;
   }
   Sound.onChange(paintSoundState);
   Look.on(() => { stripTo(-1); paintSoundState(); });
@@ -1169,7 +1997,7 @@
   const shareImg = document.querySelector(".share-shot img");
   const showShare = () => {
     shareImg.src = shareImg.dataset.lookSrc.replace("{look}", Look.value);
-    shareImg.alt = shareImg.alt.replace(/in (retro|smooth):/, `in ${Look.value}:`);
+    shareImg.alt = shareImg.alt.replace(/^A (retro|smooth) chart/, `A ${Look.value} chart`);
   };
   Look.on(showShare);
 
@@ -1187,7 +2015,6 @@
     });
   }
 
-  // Omarchy's ground: scattered cells, thicker toward the edges.
   function paintScatter() {
     const { ctx, w, h } = Cells.fit(document.querySelector(".scatter"));
     const r = Market.rng(5);
@@ -1202,7 +2029,6 @@
     }
   }
 
-  // A long made-up chart under the hero, in the retro chart's cells.
   function paintSkyline() {
     const { ctx, w, h } = Cells.fit(document.querySelector(".skyline"));
     const r = Market.rng(42);
@@ -1239,13 +2065,17 @@
     resizeTimer = setTimeout(() => { dayCell = 0; paintAll(); followScroll(true); }, 120);
   });
 
-  // Attract mode: the first time the hero's panel comes into view, it
-  // replays its day, unless the reader is already replaying or scrubbing it.
+  // Attract mode: first time the hero's panel comes into view, sweep visually
+  // in silence (never auto sound, and never under reduced motion).
   if (!reducedMotion.matches && "IntersectionObserver" in window) {
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
-      setTimeout(() => { if (!hero.stopSweep && hero.scrub < 0) hero.replay(); }, 400);
+      setTimeout(() => {
+        if (!reducedMotion.matches && !Sound.heard && !hero.stopSweep && hero.scrub < 0) {
+          hero.replay({ auto: true });
+        }
+      }, 400);
     }, { threshold: 0.6 });
     io.observe(hero.el.chart);
   }

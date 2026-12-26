@@ -52,11 +52,11 @@
   <div class="pair">
     <figure>
       <figcaption>7:55 p.m. · After hours</figcaption>
-      <img src="1955.webp" width="936" height="630" alt="SPY at 766.23, up 6.26 from Friday. The dashed line sits near the bottom of the chart.">
+      <img src="1955.webp" width="936" height="560" alt="SPY at 766.23, up 6.26 from Friday. The dashed line sits near the bottom of the chart.">
     </figure>
     <figure>
       <figcaption>8:05 p.m. · Overnight</figcaption>
-      <img src="2005.webp" width="936" height="630" alt="SPY is at 766.72, up 1.35 from Monday’s close. The dashed line has moved up through the middle of the chart.">
+      <img src="2005.webp" width="936" height="560" alt="SPY is at 766.72, up 1.35 from Monday’s close. The dashed line has moved up through the middle of the chart.">
     </figure>
   </div>
   <p class="credit">SPY in Stonks · 26 October 2026 · New York time</p>
@@ -72,18 +72,18 @@
   </section>
 
   <figure class="later">
-    <img src="0130.webp" width="936" height="630" loading="lazy" alt="The bright overnight line ends just below the dashed line at 765.33. The earlier session is dim.">
+    <img src="0130.webp" width="936" height="560" loading="lazy" alt="The bright overnight line ends just below the dashed line at 765.33. The earlier session is dim.">
     <figcaption>SPY · Tuesday, 27 October · 1:30 a.m. in New York</figcaption>
   </figure>
 
   <section class="prose">
     <p>By 1:30 a.m. SPY was at <strong>765.33</strong>. The red dot at the end of the line sits just four cents below Monday’s close, even though SPY was still up 5.36 from Friday’s.</p>
-    <p>If the ticker still used Friday’s close, it would show a gain in green. In Stonks, <a href="https://github.com/gmchande/omarchy-stonks/blob/v1.4.6/Chart.js#L101">the ticker, watchlist and chart use the same close</a>, so all three show the loss for the night.</p>
+    <p>In Stonks, <a href="https://github.com/gmchande/omarchy-stonks/blob/v1.5.0/Chart.js#L126">the ticker, watchlist and chart use the same close</a>, so all three show the loss for the night.</p>
 
     <h2>The time above the price.</h2>
-    <p>The screenshot from 8:05 p.m. reads <strong>AS OF 20:00</strong> because the time marks the start of the five-minute interval.</p>
+    <p>The 8:05 p.m. screenshot says <strong>AS OF 20:00</strong>. Robinhood dates each five-minute interval by the time it began.</p>
     <p>Stonks gets the day’s prices from Yahoo Finance and checks <a href="https://robinhood.com/us/en/support/articles/24hour-market/">Robinhood</a> for overnight trades in US stocks and ETFs. Even after eight, the dashed line stays put until the first overnight trade comes in.</p>
-    <p class="source"><a href="https://github.com/gmchande/omarchy-stonks/blob/v1.4.6/Day.js#L140">See how Stonks joins the two sessions</a></p>
+    <p class="source"><a href="https://github.com/gmchande/omarchy-stonks/blob/v1.5.0/Overnight.js#L440">See how Stonks joins the two sessions</a></p>
   </section>
 
   <section class="screening" aria-labelledby="film-heading">
@@ -91,7 +91,7 @@
       <p class="eyebrow">15 seconds · Silent</p>
       <h2 id="film-heading">From 3:55 p.m. to 3:50 a.m.</h2>
       <p>As the pointer moves back along NVIDIA’s chart, the whole watchlist rewinds with it. Then the film follows SPY through the night.</p>
-      <p class="credit">Stonks 1.4.6 on a staged desktop, using saved prices from 26 and 27 October 2026. NVIDIA’s market cap and P/E use Yahoo’s figures from 14 December.</p>
+      <p class="credit">Stonks 1.5.0 on a staged desktop, using saved prices from 26 and 27 October 2026. NVIDIA’s market cap and P/E use Yahoo’s figures from 14 December.</p>
       <a href="../themes/">See the desktop in four themes</a>
     </div>
     <video id="film" width="1200" height="1920" poster="nvda.webp" src="stonks.mp4" playsinline controls muted preload="none" aria-label="NVIDIA and SPY in the Omarchy bar and watchlist, from 3:55 p.m. to 3:50 a.m.">

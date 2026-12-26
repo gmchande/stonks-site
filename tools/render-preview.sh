@@ -11,6 +11,12 @@ trap 'rm -r "$root"' EXIT
 ln -s "$PWD" "$root/site"
 ln -s "$grabs" "$root/grabs"
 ln -s /usr/share/omarchy/themes/tokyo-night/backgrounds/4-sunset-lake.webp "$root/wall.webp"
-tools/shoot.sh "$root" "site/tools/preview-card.html${3:+?single}" 1600 800 2 "$root/card.png"
+page=watchlist-card.html
+if [[ ${3:-} == single ]]; then
+  page=preview-card.html?single
+elif [[ -e "$grabs/companion.png" || -e "$grabs/pair-strip.png" ]]; then
+  page=preview-card.html
+fi
+tools/shoot.sh "$root" "site/tools/$page" 1600 800 2 "$root/card.png"
 magick "$root/card.png" -strip -dither None -colors 256 "PNG8:$out"
 magick identify "$out"

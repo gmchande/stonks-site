@@ -289,15 +289,19 @@ window.Sound = (() => {
     try { src.stop(); } catch { /* ended */ }
   }
 
-  function start(buffer, alone, offset = 0) {
+  function start(buffer, alone, offset = 0, onEnd = null) {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.connect(ctx.destination);
     if (alone) {
       if (solo) halt(solo);
       solo = src;
-      src.onended = () => { if (solo === src) solo = null; };
     }
+    src.onended = () => {
+      if (alone && solo === src) solo = null;
+      if (replaySource === src) replaySource = null;
+      if (onEnd) onEnd();
+    };
     src.start(0, offset);
     return src;
   }
@@ -322,6 +326,11 @@ window.Sound = (() => {
   }
   for (const type of ["pointerdown", "pointerup", "keydown", "touchend"]) {
     addEventListener(type, unlock, { capture: true, passive: true });
+  }
+  // Wake audio on explicit user click handlers (including keyboard/assistive
+  // activations that may not emit pointerdown). Never called automatically.
+  function wake() {
+    if (on) unlock();
   }
 
   // A fixed sound, in the look's voice: add, remove, undo, shutter, bell.
@@ -412,13 +421,13 @@ window.Sound = (() => {
   // song unmuted plays on: its sound starts that far in, and further by the
   // output's delay, so what the speakers first play is where the picture
   // has reached by then.
-  function replay(chart, from, to, seconds, offset = 0) {
+  function replay(chart, from, to, seconds, offset = 0, onEnd = null) {
     stopReplay();
     if (!ready() || !chart) return null;
     const sound = chart.retro ? retroReplay(chart.grid, from, to, seconds) : smoothReplay(chart.geometry, from, to, seconds);
     const skip = offset ? Math.min(seconds, offset + (ctx.baseLatency || 0) + (ctx.outputLatency || 0)) : 0;
     const at = ctx.currentTime;
-    replaySource = start(bufferOf(sound), true, skip);
+    replaySource = start(bufferOf(sound), true, skip, onEnd);
     return () => skip + playing() - at;
   }
 
@@ -466,7 +475,7 @@ window.Sound = (() => {
   return {
     get on() { return on; },
     get heard() { return ready(); },
-    set, toggle: (retro, quiet = false) => set(!on, retro, quiet), press, onChange: (fn) => listeners.push(fn),
+    wake, set, toggle: (retro, quiet = false) => set(!on, retro, quiet), press, onChange: (fn) => listeners.push(fn),
     play, chime, barAt, whenHeard, replay, stopReplay,
   };
 })();

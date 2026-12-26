@@ -41,19 +41,21 @@ window.Market = (() => {
     return `${h}h${r ? ` ${pad2(r)}m` : ""}`;
   }
 
-  // The header's top line at clock `m` (Market.marketStatus), `night` once
-  // tonight has traded.
-  function status(m, night) {
+  // The header's status line at clock `m` (Market.statusForms), `night` once
+  // tonight has traded: [full, short].
+  function statusForms(m, night) {
     const phase = night ? "overnight" : phaseAt(m);
     if (trading(phase)) {
+      const closes = `closes in ${duration(CLOSE - m)}`;
       const named = phase !== "open";
-      return `${named ? `${PHASES[phase]} · closes in` : "Market closes in"} ${duration(CLOSE - m)}`;
+      return [named ? `${PHASES[phase]} · ${closes}` : `Market ${closes}`, `Closes in ${duration(CLOSE - m)}`];
     }
-    if (phase === "pre") return `Pre-market · opens in ${duration(OPEN - m)}`;
-    if (phase === "post") return `After hours · closed at ${hhmm(CLOSE)}`;
-    if (phase === "overnight") return "Overnight · opens Wed 09:30";
-    return "Closed · opens Wed 09:30";
+    if (phase === "pre") return [`Pre-market · opens in ${duration(OPEN - m)}`, `Opens in ${duration(OPEN - m)}`];
+    if (phase === "post") return [`After hours · closed at ${hhmm(CLOSE)}`, `Closed at ${hhmm(CLOSE)}`];
+    if (phase === "overnight") return ["Overnight · opens Wed 09:30", "Opens Wed 09:30"];
+    return ["Closed · opens Wed 09:30", "Opens Wed 09:30"];
   }
+  const status = (m, night) => statusForms(m, night)[0];
 
   function rng(seed) {
     return () => {
@@ -105,30 +107,38 @@ window.Market = (() => {
     return prints;
   }
 
-  // `vol` is a whole day's volume, `shares` the shares out (for the market
-  // cap), `eps` the last year's earnings per share (for the P/E). `prev` is
-  // Monday's close; `anchors` draw Tuesday from it, `night` draws Tuesday
-  // night from Tuesday's close, and `monday` draws Monday from its
-  // pre-market from Friday's close, which its anchor at 15:55 puts Monday's
-  // close above or below.
+  // Six made-up arcade listings matching Stonks 1.5.0's six-row panel.
+  // `vol` is a whole day's volume, `shares` the shares out (market cap),
+  // `eps` earnings per share (P/E), or `rps` revenue per share (P/S fallback
+  // when eps is null). `prev` is Monday's close; `anchors` draw Tuesday from
+  // it, `night` draws Tuesday night from Tuesday's close, and `monday` draws
+  // Monday from Friday's close.
   const SYMBOLS = [
-    { sym: "ARCADE", name: "Arcade Cabinets Inc", prev: 214.3, seed: 7, vol: 18.6e6, shares: 412e6, eps: 7.86, anchors: [
+    { sym: "ARCADE", name: "Arcade Cabinets", exchange: "DEMO", currency: "USD", prev: 214.3, seed: 7, vol: 18.6e6, shares: 412e6, eps: 7.86, anchors: [
       [240, 0.1], [330, 0.35], [450, 0.2], [565, 0.45], [600, 0.85], [660, 0.35], [700, -0.45], [750, -1.05],
       [790, -0.4], [840, 1.25], [885, 0.61], [905, 0.2], [930, -0.3], [955, -0.42], [1000, -0.55], [1100, -0.4], [1195, -0.5]],
     monday: [[240, 0.1], [570, 0.3], [620, 1.2], [700, 1.6], [780, 1.05], [850, 1.9], [910, 1.3], [955, 0.85], [1000, 0.95], [1100, 0.8], [1195, 0.9]],
     night: [[1235, 0.12], [1270, 0.3], [1310, 0.15], [1370, 0.5], [1435, 0.65]] },
-    { sym: "PIXELS", name: "Pixel Foundry Co", prev: 88.42, seed: 11, vol: 9.37e6, shares: 1.27e9, eps: 2.41, anchors: [
+    { sym: "PIXELS", name: "Pixel Foundry", exchange: "DEMO", currency: "USD", prev: 88.42, seed: 11, vol: 9.37e6, shares: 1.27e9, eps: 2.41, anchors: [
       [240, -0.1], [565, 0.3], [600, 0.45], [700, -0.3], [800, -0.9], [885, -1.42], [955, -1.6], [1195, -1.5]],
     monday: [[240, 0.05], [570, -0.2], [650, -0.9], [760, -0.35], [860, -1.1], [955, -0.6], [1195, -0.55]],
     night: [[1200, 0], [1435, -0.2]] },
-    { sym: "JOYPAD", name: "Joypad Industries", prev: 41.07, seed: 23, vol: 4.13e6, shares: 236e6, eps: 1.19, anchors: [
+    { sym: "JOYPAD", name: "Joypad Works", exchange: "DEMO", currency: "USD", prev: 41.07, seed: 23, vol: 4.13e6, shares: 236e6, eps: 1.19, anchors: [
       [240, 0.2], [565, 0.6], [600, 0.3], [700, 1.1], [800, 0.75], [885, 2.08], [955, 2.3], [1195, 2.4]],
     monday: [[240, 0.15], [570, 0.4], [680, 1.0], [800, 1.75], [900, 1.2], [955, 1.4], [1195, 1.5]],
     night: [[1200, 0.05], [1435, 0.3]] },
-    { sym: "HISCORE", name: "High Score Holdings", prev: 1286.5, seed: 31, vol: 0.83e6, shares: 51.6e6, eps: 38.4, anchors: [
+    { sym: "HISCORE", name: "High Score Ltd", exchange: "DEMO", currency: "USD", prev: 1286.5, seed: 31, vol: 0.83e6, shares: 51.6e6, eps: 38.4, anchors: [
       [240, 0], [565, -0.05], [600, -0.1], [700, 0.35], [800, -0.2], [860, 0.12], [885, -0.27], [955, -0.1], [1195, -0.15]],
     monday: [[240, 0], [570, 0.1], [700, -0.3], [820, 0.05], [955, -0.2], [1195, -0.25]],
     night: [[1200, 0], [1435, 0.05]] },
+    { sym: "SPRITE", name: "Sprite Labs", exchange: "DEMO", currency: "USD", prev: 162.4, seed: 43, vol: 11.4e6, shares: 405e6, eps: null, rps: 5.6, anchors: [
+      [240, 0.3], [480, 0.7], [570, 0.95], [640, 1.8], [720, 1.35], [800, 2.65], [885, 3.42], [955, 3.6], [1195, 3.5]],
+    monday: [[240, -0.1], [570, 0.4], [700, 1.1], [820, 1.65], [955, 1.9], [1195, 1.8]],
+    night: [[1210, 0.15], [1350, 0.4], [1435, 0.45]] },
+    { sym: "COINOP", name: "Coin-Op Games", exchange: "DEMO", currency: "USD", prev: 64.9, seed: 59, vol: 6.25e6, shares: 310e6, eps: 3.12, anchors: [
+      [240, 0.1], [565, -0.2], [630, 0.25], [710, -0.55], [790, -1.15], [840, -0.7], [885, -0.88], [955, -0.95], [1195, -0.85]],
+    monday: [[240, 0.05], [570, -0.15], [690, -0.7], [820, -0.45], [955, -0.8], [1195, -0.75]],
+    night: [[1205, -0.05], [1340, -0.2], [1435, -0.1]] },
   ];
   for (const s of SYMBOLS) {
     s.fri = round2(s.prev / (1 + interp(s.monday, CLOSE - 5) / 100));
@@ -139,42 +149,40 @@ window.Market = (() => {
     s.prints = s.prints.concat(makeNight(s.close, s.night, s.seed + 2000));
   }
 
+  // Named watchlists for the demo's list switcher (All always holds all 6).
+  const LISTS = [
+    { name: "Hardware", symbols: ["ARCADE", "JOYPAD", "COINOP"] },
+    { name: "Watching", symbols: ["ARCADE", "PIXELS", "SPRITE"] },
+  ];
+
   const money = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function big(n) {
     for (const [unit, size] of [["T", 1e12], ["B", 1e9], ["M", 1e6], ["K", 1e3]]) if (n >= size) return (n / size).toPrecision(3) + unit;
     return String(Math.round(n));
   }
 
-  // What a listing shows at clock `now`, as Stonks' panel shows a US stock:
-  // on top its newest trade (`price`), and its move from the close the
-  // chart's dashed line marks (`base`), named under it (`name`). Under the
-  // price, the close by its day's name (`close`): with that day's move from
-  // `close.from` while the price on top is a trade since, and the part of a
-  // whole day's move since its close (`close.since`), its after hours. Before
-  // Tuesday's first print, Monday's whole day, after hours in it. From
-  // tonight's first trade, the move counts from Tuesday's close, and the
-  // close keeps Tuesday's move. Every trade of the day counts in its low and
-  // high, the pre-market's too.
+  // What a listing shows at clock `now`, as Stonks' panel shows a US stock.
   function quoteAt(s, now) {
     const prints = s.prints.filter((p) => p.m < now);
     const regular = prints.filter((p) => !p.ext);
     const newest = prints.length ? prints[prints.length - 1] : s.monday[s.monday.length - 1];
     const phase = newest.night ? "overnight" : phaseAt(now);
-    let base = s.prev, name = "TODAY", close = { label: "MON CLOSE", v: s.prev, from: null, since: false };
+    let base = s.prev, name = "Today", close = { label: "Mon close", v: s.prev, from: null, since: false };
     if (!prints.length) {
       base = s.fri;
-      name = "MON";
-      close = { label: "MON CLOSE", v: s.prev, from: s.fri, since: true };
+      name = "Mon";
+      close = { label: "Mon close", v: s.prev, from: s.fri, since: true };
     } else if (newest.m < OPEN) {
-      name = "PRE-MARKET";
-      close = { label: "MON CLOSE", v: s.prev, from: s.fri, since: false };
+      name = "Pre-market";
+      close = { label: "Mon close", v: s.prev, from: s.fri, since: false };
     } else if (newest.night) {
       base = s.close;
-      name = "OVERNIGHT";
-      close = { label: "CLOSE", v: s.close, from: s.prev, since: false };
+      name = "Overnight";
+      close = { label: "Close", v: s.close, from: s.prev, since: false };
     } else if (newest.ext) {
-      close = { label: "CLOSE", v: regular[regular.length - 1].v, from: s.prev, since: true };
+      close = { label: "Close", v: regular[regular.length - 1].v, from: s.prev, since: true };
     }
+    const forms = statusForms(now, !!newest.night);
     return {
       prints, phase, base, name, close,
       price: newest.v,
@@ -184,7 +192,9 @@ window.Market = (() => {
       volume: s.vol * (regular.length / s.prints.filter((p) => !p.ext).length),
       high: regular.length ? Math.max(...prints.map((p) => p.v)) : null,
       asleep: phase === "closed",
-      status: status(now, !!newest.night),
+      live: trading(phase),
+      status: forms[0],
+      statusShort: forms[1],
     };
   }
 
@@ -199,22 +209,7 @@ window.Market = (() => {
   // from 04:00, the chart turns to it (Stonks' CarriedClose.FIRST_BARS).
   const FIRST_BARS = 3;
 
-  // The day Stonks' 1D chart draws at clock `now`, for a stock that trades
-  // at night (its Day.sessionDay). From 04:00, its pre-market, on an axis
-  // that runs by the clock to 20:00, so the hours to come stay empty.
-  // Until Tuesday's open, and after it until Tuesday has three bars,
-  // Monday's day, with what Tuesday has traded joined at its end: the night
-  // between, which Monday's made-up market didn't trade, takes no room, and
-  // the axis runs on to now. From the first print joined, the dashed line
-  // is Monday's close, and Monday up to its close, which the move doesn't
-  // count, is set aside (`aside`, the share of the width it takes). From
-  // tonight's first trade, the same for Tuesday: tonight joins its end, the
-  // axis runs on to now, the dashed line is Tuesday's close, and Tuesday up
-  // to its close is set aside. `ticks` are the open, the bell, and where
-  // the joined hours begin; `lastCap` the newest bright print; `scale`
-  // every print the chart can draw before it turns, and both closes;
-  // `closeAt(m)` the close a scrubbed print at minute `m` counts from, by
-  // name.
+  // The day Stonks' 1D chart draws at clock `now`.
   function dayAt(s, now, holdScale = false) {
     const today = s.prints.filter((p) => p.m < now);
     const turnsAt = Math.max(OPEN, s.prints[FIRST_BARS - 1].m + 1);
@@ -238,13 +233,11 @@ window.Market = (() => {
       };
       scale = s.monday.concat(s.prints.filter((p) => p.m < turnsAt), [{ v: s.fri }]);
     }
-    // The scroll demo reserves the hours still to come, just as it holds
-    // the price scale. A new trade then leaves earlier columns in place.
     if (holdScale) axis.end = turned ? DAY : turnsAt;
     const width = room(axis, axis.end);
     const xOf = (m) => room(axis, m) / width;
     const aside = tonight ? CLOSE : joined ? monClose : -Infinity;
-    const fri = { label: "FRI CLOSE", v: s.fri }, mon = { label: "MON CLOSE", v: s.prev }, tue = { label: "CLOSE", v: s.close };
+    const fri = { label: "Fri close", v: s.fri }, mon = { label: "Mon close", v: s.prev }, tue = { label: "Close", v: s.close };
     const closeAt = (m) => (tonight ? (m >= aside ? tue : mon) : turned || (joined && m >= aside) ? mon : fri);
     let lastCap = -1;
     pts.forEach((p, i) => { if ((!p.ext || p.night) && p.m >= aside) lastCap = i; });
@@ -255,6 +248,22 @@ window.Market = (() => {
       aside: joined || tonight ? xOf(aside) : 0,
       scale, lastCap, closeAt,
     };
+  }
+
+  // High and low marks for a 1D chart (Figures.dayMarks).
+  function dayMarks(pts) {
+    if (!pts || pts.length < 2) return null;
+    let hi = 0, lo = 0;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i].v > pts[hi].v) hi = i;
+      if (pts[i].v < pts[lo].v) lo = i;
+    }
+    if (pts[hi].v <= pts[lo].v) return null;
+    const time = (p) => `${p.m < 0 ? "MON " : ""}${hhmm(p.m)}`;
+    return [
+      { i: hi, v: pts[hi].v, low: false, value: money(pts[hi].v), date: time(pts[hi]) },
+      { i: lo, v: pts[lo].v, low: true, value: money(pts[lo].v), date: time(pts[lo]) },
+    ];
   }
 
   // A scrubbed moment: the print's price and where it sits in its day,
@@ -277,5 +286,8 @@ window.Market = (() => {
     return v;
   }
 
-  return { PRE, OPEN, CLOSE, POST_END, SYMBOLS, rng, round2, hhmm, money, big, quoteAt, dayAt, readingAt, priceAt, phaseAt };
+  return {
+    PRE, OPEN, CLOSE, POST_END, SYMBOLS, LISTS,
+    rng, round2, hhmm, money, big, quoteAt, dayAt, dayMarks, readingAt, priceAt, phaseAt,
+  };
 })();

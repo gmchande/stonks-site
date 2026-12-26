@@ -119,7 +119,8 @@ window.Cells = (() => {
   const BEAR_SHUT = BEAR.slice();
   BEAR_SHUT[6] = ".####..######..####.";
   const SLEEP_Z = ["###", "..#", ".#.", "#..", "###"];
-  // A row's remove button in retro: an × in the rows' 2 px cells.
+  // Row action sprites in retro (Cells.js): a 5x6 pin and a 5x5 remove ×.
+  const PIN = ["#####", ".#.#.", ".#.#.", "#####", "..#..", "..#.."];
   const REMOVE = ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
 
   function spriteSVG(rows, cell, color) {
@@ -141,21 +142,47 @@ window.Cells = (() => {
 
   const sprite = (bull, asleep) => (bull ? (asleep ? BULL_SHUT : BULL) : (asleep ? BEAR_SHUT : BEAR));
 
-  // Stonks' mark: a small chart that climbs, in cells; falling is the same mirrored.
-  function markSVG(cell, rows, color, falling) {
-    let levels = [0.9, 0.45, 0.75, 0.25, 0.05].map((y) => Math.round(y * (rows - 1)));
-    if (falling) levels = levels.reverse();
-    const w = (levels.length * 2 - 1) * cell;
-    const h = rows * cell;
-    const rects = levels.map((lv, i) =>
-      `<rect x="${i * 2 * cell}" y="${lv * cell}" width="${cell}" height="${(rows - lv) * cell}"/>`).join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="${color}" shape-rendering="crispEdges">${rects}</svg>`;
+  // Header look toggle icon (Header.qml LookIcon): 5 columns, 4 rows with
+  // bright cap and faint stem in retro; smooth curve through the same points.
+  function markSVG(cell, rows, color) {
+    const gap = 1;
+    const pitch = cell + gap;
+    const levels = [0.9, 0.45, 0.75, 0.25, 0.05].map((y) => Math.round(y * (rows - 1)));
+    const w = levels.length * pitch - gap;
+    const h = rows * pitch - gap;
+    let rects = "";
+    levels.forEach((lv, i) => {
+      const x = i * pitch;
+      const capY = lv * pitch;
+      const stemY = capY + pitch;
+      if (stemY < h) rects += `<rect x="${x}" y="${stemY}" width="${cell}" height="${h - stemY}" fill-opacity="0.35"/>`;
+      rects += `<rect x="${x}" y="${capY}" width="${cell}" height="${cell}"/>`;
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="${color}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
   }
 
-  // The header's speaker and camera and the rows' unit signs, as Stonks'
-  // Cells.js draws them: each a path on a grid of cells 3 px apart, scaled
-  // with the cell, the pen with it (GridIcon). "A" is an arc: center,
-  // radius, from and to degrees, clockwise.
+  function curveSVG(w, h, color) {
+    const pts = [{ x: 0, y: 0.9 }, { x: 0.25, y: 0.45 }, { x: 0.5, y: 0.75 }, { x: 0.75, y: 0.25 }, { x: 1, y: 0.05 }];
+    const at = (p) => [1 + p.x * (w - 2), 1 + p.y * (h - 2)];
+    let d = `M${at(pts[0]).map((n) => n.toFixed(2)).join(" ")}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [cx, cy] = at(pts[i]);
+      const [nx, ny] = at(pts[i + 1]);
+      d += `Q${cx.toFixed(2)} ${cy.toFixed(2)} ${((cx + nx) / 2).toFixed(2)} ${((cy + ny) / 2).toFixed(2)}`;
+    }
+    d += `L${at(pts[pts.length - 1]).map((n) => n.toFixed(2)).join(" ")}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  }
+
+  // Crisp small UI glyphs used in smooth mode & menus so nothing depends on
+  // missing Nerd Font glyphs in the webfont subset.
+  const CHEVRON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>`;
+  const CHECK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4.2l2.6 2.6L9 1.2"/></svg>`;
+  const PIN_SMOOTH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 2h5.6M4.2 2v3.1L3 6.8h6L7.8 5.1V2M6 6.8V10.8"/></svg>`;
+
+  // The header's icons, as Stonks' Cells.js draws them: each a path on a grid
+  // of cells 3 px apart, scaled with the cell. "A" is an arc: center, radius,
+  // from and to degrees, clockwise.
   const SOUND_CONE = [["M", 0.5, 3.5], ["L", 3.5, 3.5], ["L", 7.5, 0.5], ["L", 7.5, 10.5], ["L", 3.5, 7.5], ["L", 0.5, 7.5], ["Z"], ["fill"]];
   const CAMERA_BODY = [["M", 0.5, 3], ["L", 4.8, 3], ["L", 6.3, 0.5], ["L", 10.7, 0.5], ["L", 12.2, 3], ["L", 16.5, 3], ["L", 16.5, 10.5], ["L", 0.5, 10.5], ["Z"],
     ["M", 11.3, 6.6], ["A", 8.5, 6.6, 2.8, 0, 359.9], ["Z"], ["hollow"]];
@@ -166,11 +193,7 @@ window.Cells = (() => {
     soundWaiting: { columns: 6, rows: 4, path: SOUND_CONE },
     camera: { columns: 6, rows: 4, path: CAMERA_BODY },
     cameraLit: { columns: 6, rows: 4, path: CAMERA_BODY.concat([["dot", 8.5, 6.6, 1.6]]) },
-    pct: { columns: 4, rows: 4, path: [["dot", 3, 3, 2.1], ["dot", 9.5, 8.5, 2.1], ["M", 10.5, 0.8], ["L", 2, 10.7], ["stroke"]] },
-    abs: { columns: 4, rows: 4, path: [["M", 6.25, 0.8], ["L", 6.25, 7.2], ["stroke"], ["M", 2.6, 4], ["L", 9.9, 4], ["stroke"],
-      ["M", 2.6, 10.4], ["L", 9.9, 10.4], ["stroke"]] },
-    open: { columns: 4, rows: 4, path: [["A", 6.25, 4.6, 3.3, 180, 360], ["L", 9.55, 7.4], ["L", 11.4, 9.1], ["L", 1.1, 9.1], ["L", 2.95, 7.4], ["Z"], ["fill"],
-      ["dot", 6.25, 10.3, 1.3], ["dot", 6.25, 1.1, 0.9]] },
+    more: { columns: 6, rows: 4, path: [["dot", 3, 5.5, 1.6], ["dot", 8.5, 5.5, 1.6], ["dot", 14, 5.5, 1.6]] },
   };
 
   function iconSVG(name, cell, color) {
@@ -218,118 +241,144 @@ window.Cells = (() => {
     return (value) => (hi - value) / (hi - lo);
   }
 
-  // A range's high and low marked on the chart, as Stonks' RangeMarks: the
-  // price, then its date, over the high and under the low, running from
-  // the point toward the chart's middle. `at(i, v)` is where value v sits
-  // at print i: a mark's value can be today's low or high, not a print.
-  function drawMarks(ctx, w, h, marks, at) {
+  // A chart's high and low marked on the chart (HeroBand.RangeMarks): bold
+  // price, then muted time or date, over the high and under the low, running
+  // toward the middle. Hidden while crossed by the scrub line or before the
+  // draw-in reaches the mark's end.
+  function drawMarks(ctx, w, h, marks, at, revealX, scrubX) {
     ctx.save();
-    ctx.font = `12px ${v("--mono")}`;
+    const mono = v("--mono");
+    const gap = 6;
     for (const m of marks) {
       const { x, top, bottom } = at(m.i, m.v);
-      const value = `${m.value} `;
-      const width = ctx.measureText(value + m.date).width;
-      const left = Math.max(0, Math.min(w - width, x > w / 2 ? x - width : x));
-      const y = m.low ? Math.min(h - 2, bottom + 15) : Math.max(11, top - 6);
+      ctx.font = `700 11px ${mono}`;
+      const priceW = ctx.measureText(m.value).width;
+      ctx.font = `700 11px ${mono}`;
+      const dateW = ctx.measureText(m.date).width;
+      const width = priceW + gap + dateW;
+      const left = Math.max(0, Math.min(w - width, x < w / 2 ? x - 2 : x - width + 2));
+      if (revealX != null && revealX < left + width) continue;
+      if (scrubX != null && scrubX >= 0 && scrubX > left - 4 && scrubX < left + width + 4) continue;
+      const y = m.low ? Math.min(h - 2, Math.max(bottom + 13, h - 4)) : Math.max(11, Math.min(top - 5, 12));
       ctx.fillStyle = COL.fg;
-      ctx.fillText(value, left, y);
+      ctx.fillText(m.value, left, y);
       ctx.fillStyle = COL.muted;
-      ctx.fillText(m.date, left + ctx.measureText(value).width, y);
+      ctx.fillText(m.date, left + priceW + gap, y);
     }
     ctx.restore();
   }
 
-  // The retro chart, as Stonks' PixelChart draws it: a faint grid, the
-  // baseline as every other cell, a stem from each cap to the baseline at
-  // the wash's alpha, the cap at full color; extended hours dimmer, but
-  // tonight's, the session trading now. The columns left of `o.aside`, the
-  // share of the width the move doesn't count, draw fainter, their stems
-  // every other cell.
-  // `o.scale` is the points' value range when it must hold still while
-  // the points fill in. Returns the grid it drew, which the chimes play.
+  // The retro chart, as Stonks' RetroChart draws it: a faint grid, the
+  // baseline as every other cell, a stem strictly between each cap and the
+  // baseline so baseline dots stay visible, the cap at full color; extended
+  // hours lighter (`hoursInk`), and columns left of `o.aside` fainter with
+  // every other stem cell. `o.solid` draws solid stems for the pill.
+  // Returns the grid it drew, which the chimes play.
   function drawRetro(ctx, w, h, pts, base, o) {
     const pixel = o.pixel, gap = o.gap, pitch = pixel + gap;
     const cols = Math.max(1, Math.floor(w / pitch));
+    // Centre the complete columns without splitting a pixel at either edge.
+    const step = gap || 1;
+    const gridX = Math.floor(Math.max(0, w - (cols * pitch - gap)) / (2 * step)) * step;
+    const xAt = c => gridX + c * pitch;
     const rows = Math.max(1, Math.floor(h / pixel));
-    const norm = normFor((o.scale || pts).concat(o.marks || []), base, o.marks ? 0.2 : 0.08);
-    const baseRow = Math.round(norm(base) * (rows - 1));
+    const topMargin = o.marks ? Math.ceil(16 / pixel) : 0;
+    const botMargin = o.marks ? Math.ceil(16 / pixel) : 0;
+    const plotRows = Math.max(2, rows - topMargin - botMargin);
+    const norm = normFor((o.scale || pts).concat(o.marks || []), base, 0.08);
+    const rowOf = (val) => topMargin + Math.round(norm(val) * (plotRows - 1));
+    const baseRow = Math.max(0, Math.min(rows - 1, rowOf(base)));
     const baseY = baseRow * pixel;
     if (o.ghost) {
       ctx.fillStyle = rgba(COL.fg, o.ghost);
-      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) ctx.fillRect(c * pitch, r * pixel, pixel, pixel - gap);
+      for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) ctx.fillRect(xAt(c), r * pixel, pixel, pixel - gap);
     }
     ctx.fillStyle = o.baseColor || COL.faint;
-    for (let c = 0; c < cols; c += 2) ctx.fillRect(c * pitch, baseY, pixel, pixel - gap);
+    for (let c = 0; c < cols; c += 2) ctx.fillRect(xAt(c), baseY, pixel, pixel - gap);
     for (const t of o.ticks || []) {
       const c = Math.min(cols - 1, Math.floor(t * cols));
       const top = Math.max(0, (baseRow - 1) * pixel);
-      ctx.fillRect(c * pitch, top, pixel, Math.min(h, (baseRow + 2) * pixel) - top);
+      ctx.fillRect(xAt(c), top, pixel, Math.min(h, (baseRow + 2) * pixel) - top);
     }
     const levels = [];
     const dim = [];
     const colOf = (p) => Math.min(cols - 1, Math.floor(p.x * cols));
     for (const p of pts) {
       const c = colOf(p);
-      levels[c] = Math.round(norm(p.v) * (rows - 1));
+      levels[c] = Math.max(0, Math.min(rows - 1, rowOf(p.v)));
       dim[c] = !!p.ext && !p.night;
     }
     // A column shows its last print, but a marked high or low print shows itself.
-    for (const m of o.marks || []) if (pts[m.i].v === m.v) levels[colOf(pts[m.i])] = Math.round(norm(m.v) * (rows - 1));
+    for (const m of o.marks || []) {
+      if (pts[m.i] && pts[m.i].v === m.v) levels[colOf(pts[m.i])] = Math.max(0, Math.min(rows - 1, rowOf(m.v)));
+    }
     const reveal = o.reveal == null || o.reveal >= 1 ? cols : Math.ceil(cols * o.reveal);
     const stem = o.stem || 0.35;
+    const hoursInk = o.hoursInk != null ? o.hoursInk : (o.aside ? 0.45 : 0.6);
     const asideCols = o.aside ? Math.floor(o.aside * cols) : 0;
     for (let c = 0; c < reveal; c++) {
       const lv = levels[c];
       if (lv === undefined) continue;
-      const color = lv <= baseRow ? COL.up : COL.down;
       const aside = c < asideCols;
-      const ink = aside ? 0.4 : dim[c] ? 0.45 : 1;
+      const color = aside && o.greyAside ? COL.muted : (o.toneColor || (lv <= baseRow ? COL.up : COL.down));
+      const ink = aside ? (o.greyAside ? 1 : 0.4) : dim[c] ? hoursInk : 1;
       const y = lv * pixel;
-      const top = Math.min(y, baseY);
-      const hh = Math.abs(y - baseY);
-      if (hh > 0) {
-        ctx.fillStyle = rgba(color, stem * ink);
-        // Every other cell from the one on the baseline, so the cells line
-        // up across columns.
-        if (aside) for (let k = 1; k < Math.abs(lv - baseRow); k += 2) ctx.fillRect(c * pitch, (baseRow + k * Math.sign(lv - baseRow)) * pixel, pixel, pixel - gap);
-        else ctx.fillRect(c * pitch, top, pixel, hh);
+      const top = Math.min(y, baseY) + pixel;
+      const hh = Math.abs(y - baseY) - pixel;
+      if (hh > 0 && !(aside && o.solid)) {
+        ctx.fillStyle = rgba(color, (o.solid ? 1 : stem) * (aside ? 0.4 : ink));
+        if (aside) {
+          for (let k = 1; k < Math.abs(lv - baseRow); k += 2) {
+            ctx.fillRect(xAt(c), (baseRow + k * Math.sign(lv - baseRow)) * pixel, pixel, pixel - gap);
+          }
+        } else {
+          ctx.fillRect(xAt(c), top, pixel, hh);
+        }
       }
       ctx.fillStyle = rgba(color, (o.cap || 1) * ink);
-      ctx.fillRect(c * pitch, y, pixel, pixel);
+      ctx.fillRect(xAt(c), y, pixel, pixel);
     }
+    let scrubX = -1;
     if (o.scrub >= 0 && pts[o.scrub]) {
       const c = colOf(pts[o.scrub]);
+      scrubX = xAt(c) + pixel / 2;
       ctx.fillStyle = rgba(COL.fg, 0.3);
-      ctx.fillRect(c * pitch, 0, pixel, h);
+      ctx.fillRect(xAt(c), 0, pixel, h);
       ctx.fillStyle = COL.fg;
-      ctx.fillRect(c * pitch, levels[c] * pixel, pixel, pixel);
+      ctx.fillRect(xAt(c), levels[c] * pixel, pixel, pixel);
     } else if (o.lastCap >= 0 && pts[o.lastCap] && reveal >= cols) {
       const c = colOf(pts[o.lastCap]);
       ctx.fillStyle = COL.fg;
-      ctx.fillRect(c * pitch, levels[c] * pixel, pixel, pixel);
+      ctx.fillRect(xAt(c), levels[c] * pixel, pixel, pixel);
     }
-    if (o.marks && reveal >= cols) {
+    if (o.marks && o.marks.length) {
+      const revealX = reveal >= cols ? w : xAt(reveal);
       drawMarks(ctx, w, h, o.marks, (i, value) => {
-        const row = Math.round(norm(value) * (rows - 1));
-        return { x: colOf(pts[i]) * pitch + pixel / 2, top: row * pixel, bottom: (row + 1) * pixel };
-      });
+        const row = Math.max(0, Math.min(rows - 1, rowOf(value)));
+        return { x: xAt(colOf(pts[i])) + pixel / 2, top: row * pixel, bottom: (row + 1) * pixel };
+      }, revealX, scrubX);
     }
-    return { retro: true, grid: { columns: cols, rows, levels, baseRow } };
+    return { retro: true, grid: { gridX, pitch, columns: cols, rows, levels, baseRow } };
   }
 
-  // The smooth chart: one line in the day's colors either side of the
-  // baseline, a wash under it, a dashed baseline; extended hours dimmer, but
-  // tonight's, the session trading now. Left of `o.aside`, the share of the
-  // width the move doesn't count, the line draws fainter and half as thick,
-  // with no wash.
-  // Returns its points' heights, 0 at the top, which the chimes play.
+  // The smooth chart (SmoothChart.qml + ChartPaint.js): line in up/down
+  // colors either side of the dashed baseline, fading gradient wash on 1D
+  // days (`o.fade`), flat wash on ranges/aside; extended hours lighter,
+  // aside thinner with no wash, and a live dot with soft halo on 1D.
   function drawSmooth(ctx, w, h, pts, base, o) {
     if (!pts.length) return;
-    const pad = o.pad == null ? 6 : o.pad;
-    const norm = normFor((o.scale || pts).concat(o.marks || []), base, o.marks ? 0.2 : 0.08);
+    const pad = o.marks ? 18 : (o.pad == null ? 6 : o.pad);
+    const norm = normFor((o.scale || pts).concat(o.marks || []), base, 0.08);
     const X = (x) => 1 + x * (w - 2);
     const Y = (value) => pad + norm(value) * (h - 2 * pad);
     const by = Math.round(Y(base)) + 0.5;
+    let minY = by - 1, maxY = by + 1;
+    for (const p of pts) {
+      const py = Y(p.v);
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+
     ctx.save();
     ctx.strokeStyle = rgba(COL.fg, 0.28);
     ctx.lineWidth = 1;
@@ -343,7 +392,7 @@ window.Cells = (() => {
     ctx.restore();
 
     const clipW = o.reveal == null || o.reveal >= 1 ? w : X(o.reveal);
-    // Runs of bright and dim prints, each joined to the next.
+    const hoursAlpha = o.hoursAlpha != null ? o.hoursAlpha : (o.aside ? 0.45 : 0.6);
     const runs = [];
     pts.forEach((p, i) => {
       const last = runs[runs.length - 1];
@@ -355,6 +404,9 @@ window.Cells = (() => {
       runs[runs.length - 1].pts.push(p);
     });
     const asideX = o.aside ? X(o.aside) : 0;
+    const upCol = o.singleColor || COL.up;
+    const downCol = o.singleColor || COL.down;
+
     for (const run of runs) {
       const line = new Path2D();
       run.pts.forEach((p, i) => (i ? line.lineTo(X(p.x), Y(p.v)) : line.moveTo(X(p.x), Y(p.v))));
@@ -362,38 +414,59 @@ window.Cells = (() => {
       area.lineTo(X(run.pts[run.pts.length - 1].x), by);
       area.lineTo(X(run.pts[0].x), by);
       area.closePath();
-      const a = run.dim ? 0.45 : 1;
-      for (const [color, y0, y1] of [[COL.up, 0, by], [COL.down, by, h]]) {
+      const a = run.dim ? hoursAlpha : 1;
+      for (const [color, y0, y1, above] of [[upCol, 0, by, true], [downCol, by, h, false]]) {
         for (const [x0, x1, aside] of [[0, Math.min(asideX, clipW), true], [asideX, clipW, false]]) {
           if (x1 <= x0) continue;
           ctx.save();
           ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
-          if (!aside) {
-            ctx.fillStyle = rgba(color, 0.16 * a);
+          if (!aside && !o.noWash) {
+            if (o.fade) {
+              const grad = above
+                ? ctx.createLinearGradient(0, Math.min(by - 1, minY), 0, by)
+                : ctx.createLinearGradient(0, by, 0, Math.max(by + 1, maxY));
+              if (above) {
+                grad.addColorStop(0, rgba(color, 0.34));
+                grad.addColorStop(1, rgba(color, 0));
+              } else {
+                grad.addColorStop(0, rgba(color, 0));
+                grad.addColorStop(1, rgba(color, 0.34));
+              }
+              ctx.fillStyle = grad;
+            } else {
+              ctx.fillStyle = rgba(color, 0.16 * a);
+            }
             ctx.fill(area);
           }
-          ctx.strokeStyle = rgba(color, aside ? 0.4 : a);
-          ctx.lineWidth = (o.lineWidth || 1.5) * (aside ? 0.5 : 1);
+          ctx.strokeStyle = aside && o.greyAside ? COL.muted : rgba(color, aside ? 0.4 : a);
+          ctx.lineWidth = (o.lineWidth || 1.75) * (aside ? 0.5 : 1);
           ctx.lineJoin = "round"; ctx.lineCap = "round";
           ctx.stroke(line);
           ctx.restore();
         }
       }
     }
+
     const dot = (p, r, color) => {
       ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(X(p.x), Y(p.v), r, 0, Math.PI * 2); ctx.fill();
     };
+    let scrubX = -1;
     if (o.scrub >= 0 && pts[o.scrub]) {
       const p = pts[o.scrub];
+      scrubX = X(p.x);
       ctx.fillStyle = rgba(COL.fg, 0.6);
-      ctx.fillRect(Math.round(X(p.x)), 0, 1, h);
+      ctx.fillRect(Math.round(scrubX), 0, 1, h);
       dot(p, 4, COL.fg);
     } else if (o.lastCap >= 0 && pts[o.lastCap] && clipW >= w) {
       const p = pts[o.lastCap];
-      dot(p, 4, p.v >= base ? COL.up : COL.down);
+      const c = p.v >= base ? upCol : downCol;
+      dot(p, 7, rgba(c, 0.25));
+      dot(p, 3.2, c);
     }
-    if (o.marks && clipW >= w) drawMarks(ctx, w, h, o.marks, (i, value) => ({ x: X(pts[i].x), top: Y(value), bottom: Y(value) }));
+    if (o.marks && o.marks.length) {
+      drawMarks(ctx, w, h, o.marks, (i, value) => ({ x: X(pts[i].x), top: Y(value), bottom: Y(value) }), clipW, scrubX);
+    }
     return { retro: false, geometry: { points: pts.map((p) => ({ x: p.x, y: norm(p.v) })) } };
   }
 
@@ -418,7 +491,9 @@ window.Cells = (() => {
   }
 
   return {
-    COL, rgba, blockCells, blocksSVG, spriteSVG, sprite, SLEEP_Z, REMOVE, BULL, BEAR, markSVG, iconSVG,
+    COL, rgba, blockCells, blocksSVG, spriteSVG, sprite,
+    SLEEP_Z, PIN, REMOVE, BULL, BEAR,
+    markSVG, curveSVG, iconSVG, CHEVRON_SVG, CHECK_SVG, PIN_SMOOTH_SVG,
     fit, drawRetro, drawSmooth, drawRule,
   };
 })();

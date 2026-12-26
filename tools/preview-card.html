@@ -16,13 +16,17 @@
 </style>
 <body>
 <img class="wall" src="/wall.webp" alt="">
-<img class="bar" src="/grabs/pair-strip.png" alt="">
+<img class="bar"  alt="">
 <img class="surface panel" src="/grabs/popup.png" alt="">
-<img class="surface window" src="/grabs/companion.png" alt="">
+<img class="surface window"  alt="">
 <script>
   if (location.search === "?single") {
     document.body.className = "single";
+    document.querySelector(".window").remove();
     document.querySelector(".bar").src = "/grabs/strip.png";
+  } else {
+    document.querySelector(".window").src = "/grabs/companion.png";
+    document.querySelector(".bar").src = "/grabs/pair-strip.png";
   }
   window.addEventListener("load", () => {
     if ([...document.images].every(img => img.naturalWidth && img.naturalHeight))
