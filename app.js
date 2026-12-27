@@ -39,7 +39,7 @@
   };
 
   // ---- Bar style, shared by the hero bar, Stage 1 bar, and More menu.
-  // Ordered from least shown to most, matching Stonks 1.5.0's BarWidget.
+  // Ordered from least shown to most, matching Stonks' BarWidget.
 
   const formButtons = document.querySelectorAll(".forms [data-form]");
   const FORMS = Array.from(formButtons, b => b.dataset.form);
@@ -288,7 +288,7 @@
     }
   }
 
-  // ---- Stonks 1.5.0 sort options (Layout.js SORTS)
+  // ---- Stonks sort options (Layout.js SORTS)
 
   const SORTS = [
     { order: "manual", reversed: false, label: "Manual", button: "↑↓ Manual", detail: "drag rows" },
@@ -318,7 +318,7 @@
       this.selectedSym = symbols[0].sym;
       this.pinnedSym = "";
       this.range = "1D";
-      this.changeMode = "pct"; // "pct" | "abs" (1.5.0: no obsolete open unit)
+      this.changeMode = "pct"; // "pct" | "abs"
       this.scrub = -1;
       this.reveal = 1;
       this.stopSweep = null;
@@ -430,7 +430,7 @@
               </div>
             </div>
           </div>
-          <p class="sheet-credit">Stonks 1.5.0 demo · Made-up prices</p>
+          <p class="sheet-credit">Stonks demo · Made-up prices</p>
         </div>` : ""}`;
       const $ = (sel) => r.querySelector(sel);
       this.el = {
