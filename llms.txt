@@ -1,6 +1,6 @@
 # Stonks
 
-Stonks (grvc.stonks) is a free stock watchlist plugin for the built-in Omarchy 4 bar. It runs on Omarchy 4.0.6 or later and needs no account or API key.
+Stonks (grvc.stonks) is a free stock ticker and watchlist plugin for the built-in Omarchy 4 bar. It runs on Omarchy 4.0.6 or later and needs no account or API key.
 
 Install with `omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable`.
 

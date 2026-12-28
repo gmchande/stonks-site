@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stonks, a stock watchlist for Omarchy</title>
-<meta name="description" content="A free stock watchlist for the Omarchy bar. Follow stocks, ETFs, indexes, currencies, futures and crypto, with overnight charts for US stocks.">
+<title>Stonks, a stock ticker and watchlist for Omarchy</title>
+<meta name="description" content="See stock prices in the Omarchy bar with a free ticker and watchlist. Follow stocks, crypto, ETFs, indexes, currencies and futures, with overnight US prices.">
 <link rel="canonical" href="https://getstonks.app/">
 <meta name="google-site-verification" content="RWlG5y9dyiErKasMJu4I0oOlpEoUKIALve-nE-QxIWU" />
 <meta name="msvalidate.01" content="CF843C41D7CF92467F3ABAC5566A97DD" />
@@ -18,16 +18,16 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stonks">
-<meta property="og:title" content="Stonks, a stock watchlist for Omarchy">
-<meta property="og:description" content="A free stock watchlist for the Omarchy bar. Follow stocks, ETFs, indexes, currencies, futures and crypto, with overnight charts for US stocks.">
+<meta property="og:title" content="Stonks, a stock ticker and watchlist for Omarchy">
+<meta property="og:description" content="See stock prices in the Omarchy bar with a free ticker and watchlist. Follow stocks, crypto, ETFs, indexes, currencies and futures, with overnight US prices.">
 <meta property="og:url" content="https://getstonks.app/">
 <meta property="og:image" content="https://getstonks.app/share.png">
 <meta property="og:image:width" content="3200">
 <meta property="og:image:height" content="1600">
 <meta property="og:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. NVIDIA closed at 216.00 and rose to 216.57 after hours.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stonks, a stock watchlist for Omarchy">
-<meta name="twitter:description" content="A free stock watchlist for the Omarchy bar. Follow stocks, ETFs, indexes, currencies, futures and crypto, with overnight charts for US stocks.">
+<meta name="twitter:title" content="Stonks, a stock ticker and watchlist for Omarchy">
+<meta name="twitter:description" content="See stock prices in the Omarchy bar with a free ticker and watchlist. Follow stocks, crypto, ETFs, indexes, currencies and futures, with overnight US prices.">
 <meta name="twitter:image" content="https://getstonks.app/share.png">
 <meta name="twitter:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. NVIDIA closed at 216.00 and rose to 216.57 after hours.">
 
@@ -57,7 +57,7 @@
   "identifier": "grvc.stonks",
   "operatingSystem": "Linux (Omarchy 4)",
   "softwareRequirements": "Omarchy 4.0.6 or later",
-  "softwareVersion": "1.5.0",
+  "softwareVersion": "1.5.1",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -76,6 +76,10 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    { "@type": "Question", "name": "Is there a stocks app for Omarchy?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Omarchy doesn’t come with one, and Stonks adds it for free. The ticker sits in the bar, and a click opens your watchlist and charts. Middle-click it to open them in a tiled window." } },
+    { "@type": "Question", "name": "Can I follow crypto and stocks together?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Bitcoin and Ethereum sit on the same watchlist as your stocks, ETFs, indexes, currencies and futures. Press / in the panel and type a name to add one." } },
     { "@type": "Question", "name": "Where do the prices come from, and are they live?",
       "acceptedAnswer": { "@type": "Answer", "text": "Stonks gets prices from Yahoo Finance and overnight trades for US stocks and ETFs from Robinhood. Some exchanges delay quotes. If a price is more than two minutes old during trading, “As of” shows the time of the quote." } },
     { "@type": "Question", "name": "Which versions of Omarchy does Stonks work with?",
@@ -106,7 +110,7 @@
   <canvas class="scatter" aria-hidden="true"></canvas>
   <div class="hero-inner">
     <div class="hero-copy">
-      <p class="eyebrow">Stock watchlist for Omarchy</p>
+      <p class="eyebrow">Stock ticker and watchlist for Omarchy</p>
       <h1 class="wordmark"><span class="blocks" data-text="STONKS" data-cell="16" aria-hidden="true"></span><span class="sr">Stonks</span></h1>
       <p class="lead">Your stocks in the bar, day and night.</p>
       <div class="bar-demo hero-bar">
@@ -266,6 +270,14 @@
 </section>
 
 <section id="faq" aria-label="Frequently asked questions">
+  <details>
+    <summary>Is there a stocks app for Omarchy?</summary>
+    <p>Yes. Omarchy doesn’t come with one, and Stonks adds it for free. The ticker sits in the bar, and a click opens your watchlist and charts. Middle-click it to open them in a tiled window.</p>
+  </details>
+  <details>
+    <summary>Can I follow crypto and stocks together?</summary>
+    <p>Yes. Bitcoin and Ethereum sit on the same watchlist as your stocks, ETFs, indexes, currencies and futures. Press <kbd>/</kbd> in the panel and type a name to add one.</p>
+  </details>
   <details>
     <summary>Where do the prices come from, and are they live?</summary>
     <p>Stonks gets prices from Yahoo Finance and overnight trades for US stocks and ETFs from Robinhood. Some exchanges delay quotes. If a price is more than two minutes old during trading, “As of” shows the time of the quote.</p>
