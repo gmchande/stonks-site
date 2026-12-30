@@ -31,8 +31,12 @@
     get retro() { return this.value === "retro"; },
     set(look) {
       if (this.value === look) return;
-      this.value = look;
-      this.listeners.forEach((fn) => fn());
+      const change = () => {
+        this.value = look;
+        this.listeners.forEach((fn) => fn());
+      };
+      if (document.startViewTransition && !reducedMotion.matches) document.startViewTransition(change);
+      else change();
     },
     toggle() { this.set(this.retro ? "smooth" : "retro"); },
     on(fn) { this.listeners.push(fn); },
@@ -199,21 +203,30 @@
     const closes = history(s);
     const today = q.prints.filter((p) => !p.ext);
     let pts;
-    if (key === "1W") {
+    if (key === "1W" || key === "1M") {
+      const minutes = key === "1W" ? 15 : 60;
+      const bars = Math.ceil((Market.CLOSE - Market.OPEN) / minutes);
       pts = [];
       const r = Market.rng(s.seed * 7 + 1);
-      for (let k = 4; k >= 1; k--) {
+      for (let k = back - 1; k >= 1; k--) {
         const from = closes[HISTORY_DAYS - k - 1];
         const to = closes[HISTORY_DAYS - k];
-        for (let h = 0; h < 13; h++) {
-          const v = from + (to - from) * (h / 13) + (h ? (r() - 0.5) * to * 0.006 : 0);
-          pts.push({ v: Market.round2(v), d: SESSIONS[k], m: Market.OPEN + h * 30 });
+        for (let h = 0; h < bars; h++) {
+          const v = from + (to - from) * (h / bars) + (h ? (r() - 0.5) * to * 0.006 : 0);
+          pts.push({ v: Market.round2(v), d: SESSIONS[k], m: Market.OPEN + h * minutes });
         }
       }
-      today.forEach((p, i) => { if (p.m % 30 === 0 || i === today.length - 1) pts.push({ v: p.v, d: SESSIONS[0], m: p.m }); });
+      for (const p of today) {
+        const m = p.m - (p.m - Market.OPEN) % minutes;
+        if (pts.at(-1).d !== SESSIONS[0] || pts.at(-1).m !== m) {
+          pts.push({ v: p.v, d: SESSIONS[0], m, volume: 0 });
+        }
+        pts.at(-1).v = p.v;
+        pts.at(-1).volume += p.volume;
+      }
     } else {
       const n = Math.min(back, HISTORY_DAYS - 1);
-      const step = Math.max(1, Math.round(n / 130));
+      const step = key === "ALL" ? 21 : key === "5Y" ? 5 : 1;
       const span = closes.slice(HISTORY_DAYS - n);
       const days = new Set([n - span.indexOf(Math.max(...span)), n - span.indexOf(Math.min(...span))]);
       for (let j = n; j >= 1; j -= step) days.add(j);
@@ -221,20 +234,19 @@
       pts.push({ v: q.price, d: SESSIONS[0] });
     }
     pts.forEach((p, i) => { p.x = i / (pts.length - 1); });
+    const random = Market.rng(s.seed * back);
+    const sessions = key === "1W" ? 1 / 26 : key === "1M" ? 1 / 7 : key === "5Y" ? 5 : key === "ALL" ? 21 : 1;
+    for (const p of pts) p.volume ??= Math.round(s.avgVol * sessions * (0.4 + random() ** 2 * 1.8));
     const values = pts.map((p) => p.v);
     pts.lo = Math.min(...values);
     pts.hi = Math.max(...values);
-    pts.loI = values.indexOf(pts.lo);
-    pts.hiI = values.indexOf(pts.hi);
-    if (q.low !== null && q.low < pts.lo) { pts.lo = q.low; pts.loI = pts.length - 1; }
-    if (q.high !== null && q.high > pts.hi) { pts.hi = q.high; pts.hiI = pts.length - 1; }
     s.ranges[key] = pts;
     return pts;
   }
 
   function rangeLabel(key, p) {
     const d = p.d;
-    if (key === "1W") return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${Market.hhmm(p.m)}`;
+    if (key === "1W" || key === "1M") return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${Market.hhmm(p.m)}`;
     if (["5Y", "ALL"].includes(key)) return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   }
@@ -363,18 +375,10 @@
         <canvas class="chart" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"></canvas>
         ${this.full ? `
         <div class="ranges" role="group" aria-label="Chart range">${RANGES.map(([k]) => `<button type="button" data-range="${k}">${k}</button>`).join("")}</div>
-        <div class="info">
-          <div class="info-year">
-            <span class="info-label">52 weeks</span>
-            <div class="info-range"><b class="info-lo"></b><canvas aria-hidden="true"></canvas><b class="info-hi"></b></div>
-          </div>
-          <div class="info-fig"><span class="info-label">Volume</span><b class="info-vol"></b></div>
-          <div class="info-fig"><span class="info-label">Market cap</span><b class="info-cap"></b></div>
-          <div class="info-fig"><span class="info-label info-ratio-label">P/E</span><b class="info-ratio"></b></div>
-        </div>
+        <div class="info">${Array.from({ length: 6 }, () => '<div><span></span><b></b></div>').join("")}</div>
         <div class="quote-rule" aria-hidden="true"></div>
         <div class="list-head">
-          <button type="button" class="list-btn" aria-haspopup="menu" aria-expanded="false"><span class="list-label">All</span><span class="chev" aria-hidden="true">${Cells.CHEVRON_SVG}</span></button>
+          <button type="button" class="list-btn" aria-haspopup="menu" aria-expanded="false"><span class="list-label">All</span><span class="list-count"></span><span class="chev" aria-hidden="true">${Cells.CHEVRON_SVG}</span></button>
           <button type="button" class="order-btn" aria-haspopup="menu" aria-expanded="false"><span class="order-label">↑↓ Manual</span><span class="order-sep" aria-hidden="true"></span><span class="unit-label">%</span><span class="chev" aria-hidden="true">${Cells.CHEVRON_SVG}</span></button>
         </div>
         <div class="rows" role="group" aria-label="Made-up watchlist"></div>
@@ -439,8 +443,7 @@
         meta: $(".listing-meta"), readout: $(".readout"),
         price: $(".price"), change: $(".change"), ext: $(".ext"), cap: $(".change-cap"),
         chart: $(".chart"), ranges: $(".ranges"), info: $(".info"),
-        infoLo: $(".info-lo"), infoHi: $(".info-hi"), infoRule: $(".info-range canvas"),
-        infoVol: $(".info-vol"), infoCap: $(".info-cap"), infoRatioLabel: $(".info-ratio-label"), infoRatio: $(".info-ratio"),
+        listCount: $(".list-count"),
         listBtn: $(".list-btn"), listLabel: $(".list-label"),
         orderBtn: $(".order-btn"), orderLabel: $(".order-label"), unitLabel: $(".unit-label"),
         rows: $(".rows"), add: $(".add"), footNote: $(".foot-note"), undo: $(".undo"),
@@ -454,9 +457,9 @@
 
       // Scrubbing on the chart (wait on touch to avoid hijacking vertical scroll).
       let touch;
-      const scrub = (e) => { if (!this.stopSweep) this.scrubAt(e.clientX); };
+      const scrub = (e) => { if (!this.stopSweep) this.scrubAt(e.clientX, e.clientY); };
       el.chart.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "touch") touch = e;
+        if (e.pointerType === "touch") { touch = e; el.chart.focus({ preventScroll: true }); }
         else scrub(e);
       });
       el.chart.addEventListener("pointermove", (e) => {
@@ -468,7 +471,11 @@
       });
       el.chart.addEventListener("pointerup", (e) => { if (touch) scrub(e); touch = null; });
       el.chart.addEventListener("pointercancel", () => { touch = null; });
-      el.chart.addEventListener("pointerleave", () => { if (this.scrub >= 0 && !this.stopSweep) this.endScrub(); });
+      // Phones send pointerleave on finger-up. Keep the reading until
+      // the next tap outside the chart, just as for a keyboard user.
+      const clear = () => { if (this.scrub >= 0 && !this.stopSweep) this.endScrub(); };
+      el.chart.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") clear(); });
+      el.chart.addEventListener("blur", clear);
       r.addEventListener("keydown", (e) => this.key(e));
 
       if (this.full) {
@@ -619,7 +626,7 @@
       const oneAll = this.listName === "" && this.lists[0].symbols.length === 1;
       if (!syms.length) {
         this.el.rows.innerHTML = '<p class="rows-empty"></p>';
-        this.el.rows.firstChild.textContent = `No symbols in ${list.label} yet`;
+        this.el.rows.firstChild.textContent = "This watchlist is empty.";
         return;
       }
       this.el.rows.innerHTML = syms.map((sym) => {
@@ -717,11 +724,11 @@
       el.change.setAttribute("aria-label", `${el.change.textContent}.${day ? " Show the day's change as a percent or an amount." : ""}`);
 
       this.renderLines({ q, key, day, from, shown, close, scrubbed, mode, move, inUnit });
-      this.drawChart({ s, q, pts, base, day, key });
+      this.drawChart({ pts, base, day });
 
       if (this.full) {
         for (const b of el.ranges.children) b.setAttribute("aria-pressed", String(b.dataset.range === key));
-        this.renderInfo(s, q);
+        this.renderInfo(s, q, scrubbed);
         this.renderListHeader();
         this.renderRows();
         if (this.menu === "more" || this.menu === "order") this.renderMenu();
@@ -765,20 +772,18 @@
       }
     }
 
-    drawChart({ pts, base, day, key }) {
+    drawChart({ pts, base, day }) {
       const { ctx, w, h } = Cells.fit(this.el.chart);
-      const rangeMark = (i, v, low) => {
-        const d = pts[i].d;
-        const date = key === "1W"
-          ? `${DAYS[d.getDay()].toUpperCase()} ${Market.hhmm(pts[i].m)}`
-          : ["5Y", "ALL"].includes(key)
-            ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
-            : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-        return { i, v, low, value: money(v), date };
-      };
-      const marks = day
-        ? Market.dayMarks(pts)
-        : [rangeMark(pts.hiI, pts.hi, false), rangeMark(pts.loI, pts.lo, true)];
+      const volumeHeight = h >= 150 && innerHeight >= 680 ? 21 : 0;
+      const plotHeight = h - volumeHeight;
+      let high = 0, low = 0;
+      pts.forEach((p, i) => {
+        if (p.v > pts[high].v) high = i;
+        if (p.v < pts[low].v) low = i;
+      });
+      this.marks = high === low ? [] : [high, low].map(i => ({
+        i, low: i === low, v: pts[i].v, value: money(pts[i].v),
+      }));
       const o = {
         scrub: this.scrub,
         reveal: this.reveal,
@@ -786,32 +791,47 @@
         ticks: day ? day.ticks : [],
         aside: day ? day.aside : 0,
         scale: day && this.holdScale ? day.scale : null,
-        marks,
+        marks: this.marks,
         fade: !!day && !day.aside,
         hoursInk: day && day.aside ? 0.45 : 0.6,
         hoursAlpha: day && day.aside ? 0.45 : 0.6,
       };
       this.chart = Look.retro
-        ? Cells.drawRetro(ctx, w, h, pts, base, { ...o, pixel: 5, gap: 1, ghost: 0.035 })
-        : Cells.drawSmooth(ctx, w, h, pts, base, o);
+        ? Cells.drawRetro(ctx, w, plotHeight, pts, base, { ...o, pixel: 5, gap: 1, ghost: 0.035 })
+        : Cells.drawSmooth(ctx, w, plotHeight, pts, base, o);
+      if (volumeHeight) {
+        ctx.save();
+        ctx.translate(0, h);
+        Cells.drawVolume(ctx, w, volumeHeight - 3, pts, this.reveal, this.scrub);
+        ctx.restore();
+      }
     }
 
-    // Single figures row (InfoTable.qml): 52 weeks, Volume, Market cap, P/E or P/S.
-    renderInfo(s, q) {
-      const el = this.el;
-      const week = rangeSeries(s, "1W", q), year = rangeSeries(s, "1Y", q);
-      const yearLo = Math.min(year.lo, week.lo, q.low ?? Infinity);
-      const yearHi = Math.max(year.hi, week.hi, q.high ?? -Infinity);
-      el.infoLo.textContent = money(yearLo);
-      el.infoHi.textContent = money(yearHi);
-      el.infoLo.className = `info-lo${q.low !== null && q.low <= yearLo ? " down" : ""}`;
-      el.infoHi.className = `info-hi${q.high !== null && q.high >= yearHi ? " up" : ""}`;
-      Cells.drawRule(el.infoRule, Look.retro, [[1, COL.fg, 0.14]], (q.price - yearLo) / (yearHi - yearLo || 1));
-      el.infoVol.textContent = Market.big(q.volume);
-      el.infoCap.textContent = `${s.currency} ${Market.big(s.shares * q.price)}`;
-      const isPE = s.eps !== null && s.eps > 0;
-      el.infoRatioLabel.textContent = isPE ? "P/E" : "P/S";
-      el.infoRatio.textContent = isPE ? (q.price / s.eps).toFixed(1) : (q.price / s.rps).toFixed(1);
+    renderInfo(s, q, point) {
+      const week = rangeSeries(s, "1W", q), month = rangeSeries(s, "1M", q), year = rangeSeries(s, "1Y", q);
+      const yearLo = Math.min(year.lo, month.lo, week.lo, q.low ?? Infinity);
+      const yearHi = Math.max(year.hi, month.hi, week.hi, q.high ?? -Infinity);
+      const pe = s.eps > 0;
+      const rows = [
+        [this.range === "1D" ? "Volume" : "1D vol", Market.big(q.volume)],
+        ["Avg vol", Market.big(s.avgVol)],
+        ["Mkt cap", Market.big(s.shares * q.price)],
+        [pe ? "P/E" : "P/S", (q.price / (pe ? s.eps : s.rps)).toFixed(1)],
+        ["52W high", money(yearHi), q.high >= yearHi ? "up" : ""],
+        ["52W low", money(yearLo), q.low !== null && q.low <= yearLo ? "down" : ""],
+      ];
+      if (point) {
+        const change = (q.price / point.v - 1) * 100;
+        const unit = { "1D": "5 min", "1W": "15 min", "1M": "Hour", "5Y": "Week", ALL: "Month" }[this.range] || "Day";
+        rows[0] = ["Since then", signed(change, Look.retro, "%"), tone(change)];
+        rows[1] = point.volume ? [unit + " vol", Market.big(point.volume)] : ["", ""];
+      }
+      rows.forEach(([label, value, color], i) => {
+        const row = this.el.info.children[i];
+        row.firstChild.textContent = label;
+        row.lastChild.textContent = value;
+        row.lastChild.className = color || "";
+      });
     }
 
     renderListHeader() {
@@ -819,6 +839,7 @@
       const list = this.activeList();
       const sort = sortOf(list.order, list.reversed);
       el.listLabel.textContent = list.label;
+      el.listCount.textContent = list.symbols.length;
       const listsOpen = this.menu === "list" || this.menu === "manage";
       el.listBtn.setAttribute("aria-expanded", String(listsOpen));
       el.listBtn.classList.toggle("open", listsOpen);
@@ -929,23 +950,24 @@
       const focused = document.activeElement && m.contains(document.activeElement)
         ? [...m.querySelectorAll('[role^="menuitem"]')].indexOf(document.activeElement) : -1;
 
-      if (this.menu === "list") {
-        m.setAttribute("aria-label", "Watchlists");
+      if (this.menu === "list" || this.menu === "membership") {
+        const choosing = this.menu === "membership";
+        m.setAttribute("aria-label", choosing ? `Choose watchlists for ${this.rowMenuSym}` : "Watchlists");
         m.innerHTML = `<div class="choices"></div>
           <div class="menu-sep" role="separator"></div>
           <div class="list-actions">
             <button type="button" role="menuitem" data-act="new"><span aria-hidden="true">+</span> New watchlist</button>
-            <button type="button" role="menuitem" data-act="manage">Manage</button>
+            ${choosing ? "" : '<button type="button" role="menuitem" data-act="manage">Manage</button>'}
           </div>`;
         const choices = m.querySelector(".choices");
         for (const list of this.lists) {
-          const on = list.name === this.listName;
+          const on = choosing ? list.symbols.includes(this.rowMenuSym) : list.name === this.listName;
           const b = document.createElement("button");
           b.type = "button";
           b.className = "menu-item";
-          b.setAttribute("role", "menuitemradio");
+          b.setAttribute("role", choosing ? "menuitemcheckbox" : "menuitemradio");
           b.setAttribute("aria-checked", String(on));
-          b.dataset.act = "list";
+          b.dataset.act = choosing ? "toggle-list" : "list";
           b.dataset.val = list.name;
           b.innerHTML = `<span class="menu-mark" aria-hidden="true">${on ? Cells.CHECK_SVG : ""}</span>
             <span class="menu-label"></span><span class="menu-detail">${list.symbols.length}</span>`;
@@ -1025,6 +1047,7 @@
         m.setAttribute("aria-label", `Actions for ${sym}`);
         const items = [
           `<button type="button" class="menu-item" role="menuitem" data-act="pin" data-val="${sym}"><span class="menu-label">${pinned ? "Unpin from bar" : "Pin to bar"}</span></button>`,
+          `<button type="button" class="menu-item" role="menuitem" data-act="choose"><span class="menu-label">Choose watchlists…</span></button>`,
           `<div class="menu-sep" role="separator"></div>`,
         ];
         if (inNamed) {
@@ -1067,7 +1090,7 @@
         if (below + m.offsetHeight > pr.height - 10) {
           m.style.top = `${Math.max(12, Math.round(br.top - pr.top - m.offsetHeight - 4))}px`;
         }
-      } else if (this.menu === "row") {
+      } else if (this.menu === "row" || this.menu === "membership") {
         const pt = this.menuPoint;
         const left = Math.max(12, Math.min(pr.width - m.offsetWidth - 12, Math.round((pt ? pt.x : pr.left + 40) - pr.left)));
         let top = Math.round((pt ? pt.y : pr.top + pr.height / 2) - pr.top);
@@ -1081,7 +1104,21 @@
       const btn = e.target.closest("[data-act]");
       if (!btn) return;
       const { act, val } = btn.dataset;
-      if (act === "manage" || act === "back") {
+      if (act === "choose") {
+        this.openMenu("membership", this.menuTarget, this.menuPoint);
+      } else if (act === "toggle-list") {
+        const list = this.lists.find(l => l.name === val);
+        const sym = this.rowMenuSym;
+        if (!val || (val === this.listName && list.symbols.includes(sym))) {
+          this.closeMenu();
+          this.remove(sym, !val);
+          return;
+        }
+        const i = list.symbols.indexOf(sym);
+        if (i < 0) list.symbols.unshift(sym);
+        else list.symbols.splice(i, 1);
+        this.renderMenu();
+      } else if (act === "manage" || act === "back") {
         this.openMenu(act === "manage" ? "manage" : "list", this.el.listBtn);
       } else if (act === "new" || act === "rename") {
         this.editList(btn);
@@ -1113,6 +1150,9 @@
           list.reversed = st.reversed;
           this.buildRows();
           this.render();
+          if (!reducedMotion.matches) this.el.rows.animate([
+            { opacity: 0.35, translate: "0 8px" }, { opacity: 1, translate: "0 0" },
+          ], { duration: 170, easing: "ease-out" });
         }
         this.closeMenu(true);
       } else if (act === "unit") {
@@ -1155,7 +1195,7 @@
       input.oninput = () => { error.textContent = ""; };
       input.focus();
       input.select();
-      const cancel = () => this.openMenu(this.menu, this.el.listBtn);
+      const cancel = () => this.openMenu(this.menu, this.menuTarget, this.menuPoint);
       editor.querySelector('[type="button"]').onclick = cancel;
       editor.onkeydown = e => {
         e.stopPropagation();
@@ -1177,7 +1217,9 @@
           this.renderListHeader();
           cancel();
         } else {
-          this.lists.push({ name, label: name, symbols: [], order: "manual", reversed: false });
+          const choosing = this.menu === "membership";
+          this.lists.push({ name, label: name, symbols: choosing ? [this.rowMenuSym] : [], order: "manual", reversed: false });
+          if (choosing) { cancel(); return; }
           this.closeMenu();
           this.chooseList(name);
           this.find(true);
@@ -1502,10 +1544,13 @@
       this.chimed = bar;
     }
 
-    scrubAt(clientX) {
+    scrubAt(clientX, clientY) {
       const { pts } = this.series();
       if (!pts.length) return;
-      this.scrubTo(nearest(pts, this.chart, this.el.chart, clientX), false);
+      const rect = this.el.chart.getBoundingClientRect();
+      const x = clientX - rect.left, y = clientY - rect.top;
+      const hit = this.marks.find(({ box }) => box && x >= box.left - 3 && x <= box.right + 3 && y >= box.y - 3 && y <= box.y + 14);
+      this.scrubTo(hit ? hit.i : nearest(pts, this.chart, this.el.chart, clientX), false);
     }
 
     // User-triggered replay plays sound; under reduced motion it plays the
@@ -1787,13 +1832,19 @@
     pill.addEventListener("contextmenu", (e) => { e.preventDefault(); Bar.cycle(); });
     pill.addEventListener("wheel", (e) => {
       e.preventDefault();
-      if (hero.pinnedSym) return; // BarWidget.qml: pinned stock stays locked in the bar
       wheelSum += e.deltaY;
       const now = performance.now();
       if (Math.abs(wheelSum) < 40 || now - wheelAt < 120) return;
       const d = wheelSum > 0 ? 1 : -1;
       wheelSum = 0; wheelAt = now;
-      hero.stepSymbol(d);
+      if (!hero.pinnedSym) hero.stepSymbol(d);
+      if (!reducedMotion.matches) {
+        const offset = hero.pinnedSym ? 3 : 11;
+        for (const ticker of pills) ticker.animate([
+          { translate: `0 ${d * offset}px`, opacity: hero.pinnedSym ? 1 : 0.4 },
+          { translate: "0 0", opacity: 1 },
+        ], { duration: 150, easing: "ease-out" });
+      }
     }, { passive: false });
   }
   formButtons.forEach((b) => b.addEventListener("click", () => Bar.set(b.dataset.form)));
@@ -1830,7 +1881,7 @@
     try { await next.decode(); } catch { /* shown below as it loads */ }
     if (src !== themeSrc(theme[0], Look.value)) return;
     themeImg.src = src;
-    themeImg.alt = `The ${name} theme with the ${look} chart and watchlist.`;
+    themeImg.alt = `NVIDIA after hours in ${name}, with ${look === "retro" ? "the high and low in block digits" : "a smooth line above the volume bars"}.`;
     themeGround.style.backgroundColor = ground;
     themeCap.textContent = `${name}, ${look}.`;
   }
@@ -1882,14 +1933,14 @@
   Sound.onChange(paintSpeakers);
 
   // The hero's invitation: while sound waits for the reader's first click
-  // or key, a button in the empty corner of the demo's day replays it with
+  // or key, the button beneath the panel replays the day with
   // its sound (and under reduced motion, hears the replay without sweeping).
   const hear = document.createElement("button");
   hear.type = "button";
   hear.className = "hear";
   hear.hidden = true;
-  hear.innerHTML = `<span class="speaker-icon" aria-hidden="true">${Cells.iconSVG("soundOn", 3, "currentColor")}</span>Hear <span class="hear-long">the replay</span><span class="hear-short">it</span>`;
-  hero.el.chart.after(hear);
+  hear.innerHTML = `<span class="speaker-icon" aria-hidden="true">${Cells.iconSVG("soundOn", 3, "currentColor")}</span>Hear the replay`;
+  document.querySelector(".demo-wrap figcaption").append(hear);
   let held = false, release = 0;
   const letGo = () => { clearTimeout(release); held = false; paintHear(); };
   for (const type of ["pointerdown", "keydown"]) hear.addEventListener(type, () => { clearTimeout(release); held = true; });

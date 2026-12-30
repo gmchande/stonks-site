@@ -241,31 +241,39 @@ window.Cells = (() => {
     return (value) => (hi - value) / (hi - lo);
   }
 
-  // A chart's high and low marked on the chart (HeroBand.RangeMarks): bold
-  // price, then muted time or date, over the high and under the low, running
-  // toward the middle. Hidden while crossed by the scrub line or before the
-  // draw-in reaches the mark's end.
-  function drawMarks(ctx, w, h, marks, at, revealX, scrubX) {
+  // Keep the price centered on its trade, including the first and last.
+  // The pointer uses these same bounds to catch a high or low at the edge.
+  function drawMarks(ctx, w, h, marks, at, revealX, retro) {
     ctx.save();
-    const mono = v("--mono");
-    const gap = 6;
+    ctx.font = `700 11px ${v("--mono")}`;
+    ctx.textBaseline = "top";
+    ctx.fillStyle = COL.fg;
     for (const m of marks) {
       const { x, top, bottom } = at(m.i, m.v);
-      ctx.font = `700 11px ${mono}`;
-      const priceW = ctx.measureText(m.value).width;
-      ctx.font = `700 11px ${mono}`;
-      const dateW = ctx.measureText(m.date).width;
-      const width = priceW + gap + dateW;
-      const left = Math.max(0, Math.min(w - width, x < w / 2 ? x - 2 : x - width + 2));
-      if (revealX != null && revealX < left + width) continue;
-      if (scrubX != null && scrubX >= 0 && scrubX > left - 4 && scrubX < left + width + 4) continue;
-      const y = m.low ? Math.min(h - 2, Math.max(bottom + 13, h - 4)) : Math.max(11, Math.min(top - 5, 12));
-      ctx.fillStyle = COL.fg;
-      ctx.fillText(m.value, left, y);
-      ctx.fillStyle = COL.muted;
-      ctx.fillText(m.date, left + priceW + gap, y);
+      const digits = retro && blockCells(m.value);
+      const width = retro ? digits.columns * 2 : Math.ceil(ctx.measureText(m.value).width);
+      const left = Math.max(0, Math.min(w - width, Math.round(x - width / 2)));
+      const y = m.low ? Math.min(h - 12, Math.round(bottom + 4)) : Math.max(0, Math.round(top - 16));
+      if (revealX != null && revealX < x) continue;
+      m.box = { left, right: left + width, y };
+      if (retro) {
+        for (const d of digits.cells) if (d.lit) ctx.fillRect(left + 2 * d.x, y + 2 * d.y, 2, 2);
+      } else ctx.fillText(m.value, left, y);
     }
     ctx.restore();
+  }
+
+  function drawVolume(ctx, w, h, pts, reveal, scrub) {
+    const peak = Math.max(...pts.map(p => p.volume || 0));
+    if (!peak) return;
+    const width = Math.max(1, Math.floor(w / pts.length) - 1);
+    for (const [i, p] of pts.entries()) {
+      if (!p.volume || p.x > reveal) continue;
+      const height = Math.max(1, Math.round(h * p.volume / peak));
+      const left = Math.max(0, Math.min(w - width, Math.round(p.x * w - width / 2)));
+      ctx.fillStyle = rgba(COL.fg, i === scrub ? 0.85 : 0.32);
+      ctx.fillRect(left, -height, width, height);
+    }
   }
 
   // The retro chart, as Stonks' RetroChart draws it: a faint grid, the
@@ -338,10 +346,8 @@ window.Cells = (() => {
       ctx.fillStyle = rgba(color, (o.cap || 1) * ink);
       ctx.fillRect(xAt(c), y, pixel, pixel);
     }
-    let scrubX = -1;
     if (o.scrub >= 0 && pts[o.scrub]) {
       const c = colOf(pts[o.scrub]);
-      scrubX = xAt(c) + pixel / 2;
       ctx.fillStyle = rgba(COL.fg, 0.3);
       ctx.fillRect(xAt(c), 0, pixel, h);
       ctx.fillStyle = COL.fg;
@@ -356,7 +362,7 @@ window.Cells = (() => {
       drawMarks(ctx, w, h, o.marks, (i, value) => {
         const row = Math.max(0, Math.min(rows - 1, rowOf(value)));
         return { x: xAt(colOf(pts[i])) + pixel / 2, top: row * pixel, bottom: (row + 1) * pixel };
-      }, revealX, scrubX);
+      }, revealX, true);
     }
     return { retro: true, grid: { gridX, pitch, columns: cols, rows, levels, baseRow } };
   }
@@ -451,10 +457,9 @@ window.Cells = (() => {
       ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(X(p.x), Y(p.v), r, 0, Math.PI * 2); ctx.fill();
     };
-    let scrubX = -1;
     if (o.scrub >= 0 && pts[o.scrub]) {
       const p = pts[o.scrub];
-      scrubX = X(p.x);
+      const scrubX = X(p.x);
       ctx.fillStyle = rgba(COL.fg, 0.6);
       ctx.fillRect(Math.round(scrubX), 0, 1, h);
       dot(p, 4, COL.fg);
@@ -465,35 +470,15 @@ window.Cells = (() => {
       dot(p, 3.2, c);
     }
     if (o.marks && o.marks.length) {
-      drawMarks(ctx, w, h, o.marks, (i, value) => ({ x: X(pts[i].x), top: Y(value), bottom: Y(value) }), clipW, scrubX);
+      drawMarks(ctx, w, h, o.marks, (i, value) => ({ x: X(pts[i].x), top: Y(value), bottom: Y(value) }), clipW, false);
     }
     return { retro: false, geometry: { points: pts.map((p) => ({ x: p.x, y: norm(p.v) })) } };
-  }
-
-  // A thin rule: dotted cells in retro, a line in smooth.
-  function drawRule(canvas, retro, segments, tickAt) {
-    const { ctx, w, h } = fit(canvas);
-    const y = Math.round(h / 2) - 1;
-    let x0 = 0;
-    for (const [frac, color, alpha] of segments) {
-      const x1 = x0 + frac * w;
-      ctx.fillStyle = rgba(color, alpha);
-      if (retro) for (let x = Math.ceil(x0 / 3) * 3; x < x1 - 1; x += 3) ctx.fillRect(x, y, 2, 2);
-      else ctx.fillRect(x0, y, x1 - x0, 2);
-      x0 = x1;
-    }
-    if (tickAt != null) {
-      const x = Math.min(w - 2, Math.max(0, Math.round(tickAt * (w - 2))));
-      ctx.fillStyle = COL.fg;
-      if (retro) for (let ty = 0; ty + 2 <= h; ty += 3) ctx.fillRect(x, ty, 2, 2);
-      else ctx.fillRect(x, 0, 2, h);
-    }
   }
 
   return {
     COL, rgba, blockCells, blocksSVG, spriteSVG, sprite,
     SLEEP_Z, PIN, REMOVE, BULL, BEAR,
     markSVG, curveSVG, iconSVG, CHEVRON_SVG, CHECK_SVG, PIN_SMOOTH_SVG,
-    fit, drawRetro, drawSmooth, drawRule,
+    fit, drawRetro, drawSmooth, drawVolume,
   };
 })();

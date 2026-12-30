@@ -146,6 +146,15 @@ window.Market = (() => {
     s.monday.findLast((p) => !p.ext).v = s.prev;
     s.prints = makeDay(s.prev, s.anchors, s.seed, PRE, 0);
     s.close = s.prints.findLast((p) => !p.ext).v;
+    // Use the same simulated trades for the bars and the day's total.
+    const volume = rng(s.seed * 53);
+    s.avgVol = Math.round(s.vol * (0.75 + volume() * 0.5));
+    for (const session of [s.monday, s.prints]) {
+      const regular = session.filter(p => !p.ext);
+      const sizes = regular.map(() => 0.25 + volume() ** 3 * 3);
+      const total = sizes.reduce((a, b) => a + b, 0);
+      regular.forEach((p, i) => { p.volume = Math.round(s.vol * sizes[i] / total); });
+    }
     s.prints = s.prints.concat(makeNight(s.close, s.night, s.seed + 2000));
   }
 
@@ -189,7 +198,7 @@ window.Market = (() => {
       pct: ((newest.v - base) / base) * 100,
       open: regular.length ? regular[0].v : null,
       low: regular.length ? Math.min(...prints.map((p) => p.v)) : null,
-      volume: s.vol * (regular.length / s.prints.filter((p) => !p.ext).length),
+      volume: regular.reduce((sum, p) => sum + p.volume, 0),
       high: regular.length ? Math.max(...prints.map((p) => p.v)) : null,
       asleep: phase === "closed",
       live: trading(phase),
@@ -242,28 +251,12 @@ window.Market = (() => {
     let lastCap = -1;
     pts.forEach((p, i) => { if ((!p.ext || p.night) && p.m >= aside) lastCap = i; });
     return {
-      pts: pts.map((p) => ({ m: p.m, v: p.v, ext: p.ext, night: p.night, x: xOf(p.m) })),
+      pts: pts.map((p) => ({ m: p.m, v: p.v, ext: p.ext, night: p.night, volume: p.volume, x: xOf(p.m) })),
       base: closeAt(Infinity).v,
       ticks: axis.ticks.map(xOf).filter((x) => x > 0 && x < 1),
       aside: joined || tonight ? xOf(aside) : 0,
       scale, lastCap, closeAt,
     };
-  }
-
-  // High and low marks for a 1D chart (Figures.dayMarks).
-  function dayMarks(pts) {
-    if (!pts || pts.length < 2) return null;
-    let hi = 0, lo = 0;
-    for (let i = 1; i < pts.length; i++) {
-      if (pts[i].v > pts[hi].v) hi = i;
-      if (pts[i].v < pts[lo].v) lo = i;
-    }
-    if (pts[hi].v <= pts[lo].v) return null;
-    const time = (p) => `${p.m < 0 ? "MON " : ""}${hhmm(p.m)}`;
-    return [
-      { i: hi, v: pts[hi].v, low: false, value: money(pts[hi].v), date: time(pts[hi]) },
-      { i: lo, v: pts[lo].v, low: true, value: money(pts[lo].v), date: time(pts[lo]) },
-    ];
   }
 
   // A scrubbed moment: the print's price and where it sits in its day,
@@ -288,6 +281,6 @@ window.Market = (() => {
 
   return {
     PRE, OPEN, CLOSE, POST_END, SYMBOLS, LISTS,
-    rng, round2, hhmm, money, big, quoteAt, dayAt, dayMarks, readingAt, priceAt, phaseAt,
+    rng, round2, hhmm, money, big, quoteAt, dayAt, readingAt, priceAt, phaseAt,
   };
 })();

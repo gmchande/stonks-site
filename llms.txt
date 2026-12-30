@@ -8,7 +8,9 @@ Install with `omarchy plugin add https://github.com/gmchande/omarchy-stonks.git 
 
 - Click the ticker for the watchlist or middle-click for a tiled window. Scroll to change stocks. With the panel open, press `p` to pin one to the bar.
 - Follow stocks, ETFs, indexes, currency pairs, continuous futures and crypto. Search for EUR/USD, GC=F (gold) or CL=F (WTI crude). Each listing keeps its own currency and exchange time.
-- Choose from nine chart ranges, from 1D to ALL. On 1D, moving along the chart takes the whole list back to that minute.
+- Choose from nine chart ranges, from 1D to ALL. Point at the high or low to see when it traded. On 1D the whole watchlist goes back to that minute.
+- The bars along the bottom show trading volume. Move along the chart to see the change since that point and how much traded in that interval.
+- The figures under the chart vary by listing. They include stock valuations, ETF fees and assets, coin supply, and futures expiry dates and open interest when available.
 - US stocks and ETFs that trade overnight stay on the same chart through pre-market, regular trading, after hours and overnight. The first overnight trade moves the dashed line to the latest regular close.
 - Yahoo Finance supplies quotes, charts and search results. Robinhood supplies overnight US trades from 8 p.m. to 4 a.m. New York time. Some exchanges delay quotes.
 - Smooth and retro charts follow your Omarchy theme. Sound is optional. The camera saves and copies a 16:9 chart without the watchlist.
