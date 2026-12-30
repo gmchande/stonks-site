@@ -107,7 +107,7 @@ window.Market = (() => {
     return prints;
   }
 
-  // Six made-up arcade listings matching Stonks 1.5.0's six-row panel.
+  // Six made-up arcade listings matching the six-row panel.
   // `vol` is a whole day's volume, `shares` the shares out (market cap),
   // `eps` earnings per share (P/E), or `rps` revenue per share (P/S fallback
   // when eps is null). `prev` is Monday's close; `anchors` draw Tuesday from
