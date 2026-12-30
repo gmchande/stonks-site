@@ -65,15 +65,15 @@ window.Cells = (() => {
     return { columns: Math.max(0, x - 1), cells };
   }
 
-  function blocksSVG(text, cell, color, rows = 5, slotAlpha = 0.07) {
+  function blocksSVG(text, cell, color, slotAlpha = 0.07) {
     const { columns, cells } = blockCells(text);
     const gap = Math.max(1, Math.round(cell / 8));
     const s = cell - gap;
     const w = columns * cell;
-    const h = rows * cell;
+    // The comma hangs below the five rows that set the price baseline.
+    const h = 5 * cell;
     let rects = "";
     for (const c of cells) {
-      if (c.y >= rows) continue;
       rects += `<rect x="${c.x * cell}" y="${c.y * cell}" width="${s}" height="${s}"${c.lit ? "" : ` fill-opacity="${slotAlpha}"`}/>`;
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="${color}" shape-rendering="crispEdges">${rects}</svg>`;

@@ -269,20 +269,26 @@ html:has(#recording[open]) { overflow: hidden; }
 .listing-meta { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .readout { color: var(--fg); flex: none; margin-left: auto; }
 
-.hero-row { display: flex; justify-content: space-between; align-items: flex-end; min-height: 60px; gap: 12px; }
-.price { min-width: 0; line-height: 0; color: var(--fg); }
-.price svg { max-width: 100%; height: auto; }
-.price .smooth-price { font: 700 50px/1 var(--mono); letter-spacing: -0.02em; display: block; }
+.hero-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+  align-items: last baseline; align-content: end; min-height: 60px;
+}
+.change-stack { display: grid; justify-items: end; gap: 3px; }
+.price { container-type: inline-size; line-height: 0; color: var(--fg); }
+.price svg { max-width: 100%; height: auto; overflow: visible; }
+/* Each character takes 0.6em, including the thousands separator. */
+.smooth-price {
+  --size: 50px;
+  display: block; white-space: nowrap; letter-spacing: -0.02em;
+  font: 700 min(var(--size), 100cqw / (0.6 * var(--digits)))/1 var(--mono);
+}
 .change { border: 0; background: none; padding: 0; font: 700 28px/1 var(--mono); cursor: pointer; white-space: nowrap; }
 .change:disabled { cursor: default; }
-.strip {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
-  min-height: 18px; margin: 6px 0 10px; font-size: 12px; letter-spacing: 0; color: var(--muted); white-space: nowrap;
-}
-.strip .ext { overflow: hidden; }
-.change-cap { margin-left: auto; }
+.strip, .change-cap { font-size: 12px; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.strip { min-height: max(18px, 1lh); margin: 6px 0 10px; overflow: hidden; }
+.change-cap { line-height: 1; }
 .strip b { color: var(--fg); font-weight: 700; }
-.strip .up, .strip .down { font-weight: 700; }
+.strip .up, .strip .down, .change-cap span { font-weight: 700; }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flat { color: var(--muted); }
@@ -748,7 +754,7 @@ summary::marker { color: var(--accent); }
   .rows { margin: 0 -6px; }
   .row { padding: 6px 6px; grid-template-columns: minmax(0, 1fr) 56px 84px; gap: 8px; }
   .row canvas { width: 56px; }
-  .price .smooth-price { font-size: min(40px, 10vw); }
+  .smooth-price { --size: min(40px, 10vw); }
   .change { font-size: min(22px, 5.5vw); }
   .chart { height: 170px; }
   .ranges button { padding: 3px 3px; font-size: 11px; }
@@ -777,7 +783,7 @@ summary::marker { color: var(--accent); }
 }
 
 @media (max-width: 380px) {
-  .strip { font-size: 11px; gap: 6px; }
+  .strip, .change-cap { font-size: 11px; }
   .order-btn { padding: 0 7px; font-size: 12px; gap: 6px; }
   .list-btn { font-size: 12px; }
   .pop-menu[data-kind="more"] { min-width: 224px; }

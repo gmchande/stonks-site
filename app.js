@@ -369,9 +369,12 @@
         <div class="overline"><span class="listing-meta"></span><span class="readout"></span></div>
         <div class="hero-row">
           <div class="price"></div>
-          <button type="button" class="change"></button>
+          <div class="change-stack">
+            <button type="button" class="change"></button>
+            <span class="change-cap"></span>
+          </div>
         </div>
-        <div class="strip"><span class="ext"></span><span class="change-cap"></span></div>
+        <div class="strip ext"></div>
         <canvas class="chart" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100"></canvas>
         ${this.full ? `
         <div class="ranges" role="group" aria-label="Chart range">${RANGES.map(([k]) => `<button type="button" data-range="${k}">${k}</button>`).join("")}</div>
@@ -712,8 +715,8 @@
 
       const priceText = money(shown);
       el.price.innerHTML = retro
-        ? Cells.blocksSVG(priceText, this.priceCell(), COL.fg, 6)
-        : `<span class="smooth-price">${priceText}</span>`;
+        ? Cells.blocksSVG(priceText, this.priceCell(), COL.fg)
+        : `<span class="smooth-price" style="--digits: ${priceText.length}">${priceText}</span>`;
 
       const mode = day ? this.changeMode : "pct";
       const move = moveFor(shown, close, mode);
@@ -1706,7 +1709,7 @@
     if (clockDigits.dataset.text === text && dayCell === cell) return;
     clockDigits.dataset.text = text;
     dayCell = cell;
-    clockDigits.innerHTML = Cells.blocksSVG(text, cell, COL.fg, 5, 0.06);
+    clockDigits.innerHTML = Cells.blocksSVG(text, cell, COL.fg, 0.06);
   }
   dayPop.onRender = paintClock;
   const sticky = track.firstElementChild;
@@ -2057,7 +2060,7 @@
     document.querySelectorAll(".blocks[data-cell]").forEach((node) => {
       const cell = Number(node.dataset.cell);
       const small = innerWidth <= 640 && cell > 8 ? Math.round(cell * 0.62) : cell;
-      node.innerHTML = Cells.blocksSVG(node.dataset.text, small, COL.fg, 5, 0.06);
+      node.innerHTML = Cells.blocksSVG(node.dataset.text, small, COL.fg, 0.06);
     });
     document.querySelectorAll("[data-sprite]").forEach((node) => {
       const bull = node.dataset.sprite === "bull";
