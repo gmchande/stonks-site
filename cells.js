@@ -241,28 +241,6 @@ window.Cells = (() => {
     return (value) => (hi - value) / (hi - lo);
   }
 
-  // Keep the price centered on its trade, including the first and last.
-  // The pointer uses these same bounds to catch a high or low at the edge.
-  function drawMarks(ctx, w, h, marks, at, revealX, retro) {
-    ctx.save();
-    ctx.font = `700 11px ${v("--mono")}`;
-    ctx.textBaseline = "top";
-    ctx.fillStyle = COL.fg;
-    for (const m of marks) {
-      const { x, top, bottom } = at(m.i, m.v);
-      const digits = retro && blockCells(m.value);
-      const width = retro ? digits.columns * 2 : Math.ceil(ctx.measureText(m.value).width);
-      const left = Math.max(0, Math.min(w - width, Math.round(x - width / 2)));
-      const y = m.low ? Math.min(h - 12, Math.round(bottom + 4)) : Math.max(0, Math.round(top - 16));
-      if (revealX != null && revealX < x) continue;
-      m.box = { left, right: left + width, y };
-      if (retro) {
-        for (const d of digits.cells) if (d.lit) ctx.fillRect(left + 2 * d.x, y + 2 * d.y, 2, 2);
-      } else ctx.fillText(m.value, left, y);
-    }
-    ctx.restore();
-  }
-
   function drawVolume(ctx, w, h, pts, reveal, scrub) {
     const peak = Math.max(...pts.map(p => p.volume || 0));
     if (!peak) return;
@@ -290,11 +268,12 @@ window.Cells = (() => {
     const gridX = Math.floor(Math.max(0, w - (cols * pitch - gap)) / (2 * step)) * step;
     const xAt = c => gridX + c * pitch;
     const rows = Math.max(1, Math.floor(h / pixel));
-    const topMargin = o.marks ? Math.ceil(16 / pixel) : 0;
-    const botMargin = o.marks ? Math.ceil(16 / pixel) : 0;
-    const plotRows = Math.max(2, rows - topMargin - botMargin);
+    // Leave a full grid row on either side of the five-cell price digits.
+    const cell = 2, priceRows = Math.ceil(5 * cell / pixel);
+    const margin = o.marks?.length ? priceRows + 2 : 0;
+    const plotRows = Math.max(2, rows - 2 * margin);
     const norm = normFor((o.scale || pts).concat(o.marks || []), base, 0.08);
-    const rowOf = (val) => topMargin + Math.round(norm(val) * (plotRows - 1));
+    const rowOf = (val) => margin + Math.round(norm(val) * (plotRows - 1));
     const baseRow = Math.max(0, Math.min(rows - 1, rowOf(base)));
     const baseY = baseRow * pixel;
     if (o.ghost) {
@@ -357,12 +336,22 @@ window.Cells = (() => {
       ctx.fillStyle = COL.fg;
       ctx.fillRect(xAt(c), levels[c] * pixel, pixel, pixel);
     }
-    if (o.marks && o.marks.length) {
-      const revealX = reveal >= cols ? w : xAt(reveal);
-      drawMarks(ctx, w, h, o.marks, (i, value) => {
-        const row = Math.max(0, Math.min(rows - 1, rowOf(value)));
-        return { x: xAt(colOf(pts[i])) + pixel / 2, top: row * pixel, bottom: (row + 1) * pixel };
-      }, revealX, true);
+    // Keep the price on whole columns and cover the grid and scrub line
+    // behind it, even when its trade is at the very edge of the chart.
+    for (const m of o.marks || []) {
+      const col = colOf(pts[m.i]);
+      if (col >= reveal) continue;
+      const digits = blockCells(m.value);
+      const width = digits.columns * cell;
+      const across = Math.min(cols, Math.ceil((width + 3 * gap) / pitch));
+      const first = Math.max(0, Math.min(cols - across, col - Math.floor(across / 2)));
+      const left = xAt(first) + Math.floor((across * pitch - gap - width) / 2);
+      const y = (rowOf(m.v) + (m.low ? 2 : -1 - priceRows)) * pixel;
+      m.box = { left, right: left + width, y };
+      ctx.fillStyle = COL.bg;
+      ctx.fillRect(xAt(first) - gap, y - gap, across * pitch + gap, priceRows * pixel + 2 * gap);
+      ctx.fillStyle = COL.fg;
+      for (const d of digits.cells) if (d.lit) ctx.fillRect(left + cell * d.x, y + cell * d.y, cell, cell);
     }
     return { retro: true, grid: { gridX, pitch, columns: cols, rows, levels, baseRow } };
   }
@@ -470,7 +459,20 @@ window.Cells = (() => {
       dot(p, 3.2, c);
     }
     if (o.marks && o.marks.length) {
-      drawMarks(ctx, w, h, o.marks, (i, value) => ({ x: X(pts[i].x), top: Y(value), bottom: Y(value) }), clipW, false);
+      ctx.save();
+      ctx.font = `700 11px ${v("--mono")}`;
+      ctx.textBaseline = "top";
+      ctx.fillStyle = COL.fg;
+      for (const m of o.marks) {
+        const x = X(pts[m.i].x);
+        if (clipW < x) continue;
+        const width = Math.ceil(ctx.measureText(m.value).width);
+        const left = Math.max(0, Math.min(w - width, Math.round(x - width / 2)));
+        const y = Math.round(Y(m.v) + (m.low ? 4 : -16));
+        m.box = { left, right: left + width, y };
+        ctx.fillText(m.value, left, y);
+      }
+      ctx.restore();
     }
     return { retro: false, geometry: { points: pts.map((p) => ({ x: p.x, y: norm(p.v) })) } };
   }
