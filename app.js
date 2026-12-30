@@ -626,7 +626,7 @@
       const oneAll = this.listName === "" && this.lists[0].symbols.length === 1;
       if (!syms.length) {
         this.el.rows.innerHTML = '<p class="rows-empty"></p>';
-        this.el.rows.firstChild.textContent = "This watchlist is empty.";
+        this.el.rows.firstChild.textContent = "Use + to add your first symbol.";
         return;
       }
       this.el.rows.innerHTML = syms.map((sym) => {
@@ -735,7 +735,7 @@
       }
 
       const i = scrubbed ? this.scrub : pts.length - 1;
-      el.chart.setAttribute("aria-label", `${day ? "The day's chart" : `The ${key} chart`}, made-up prices. Left and right arrows scrub.`);
+      el.chart.setAttribute("aria-label", `${day ? "The day's chart" : `The ${key} chart`}, made-up prices. Use the left and right arrows to check earlier prices.`);
       el.chart.setAttribute("aria-valuenow", String(Math.round((Math.max(0, i) / Math.max(1, pts.length - 1)) * 100)));
       this.renderStatus(q, priceText, ((shown - close) / close) * 100, scrubbed, scrubText);
       this.drawn = q;
@@ -1308,7 +1308,7 @@
       this.root.classList.remove("flash");
       void this.root.offsetWidth;
       this.root.classList.add("flash");
-      this.toast(`In Stonks, this saves a picture of the chart. <a href="#screenshot">See one</a>`, 5000);
+      this.toast(`Stonks saves just the chart. <a href="#screenshot">See a screenshot</a>`, 5000);
     }
 
     // ---- Pin, remove, restore, reorder
@@ -1405,7 +1405,7 @@
         results.innerHTML = matches.map(({ sym, name }) =>
           `<button type="button" class="menu-item" data-sym="${sym}" ${filling && list.symbols.includes(sym) ? "disabled" : ""}><span class="menu-label">${sym}<small>${name}</small></span>`
           + `<span class="menu-detail">${list.symbols.includes(sym) ? (filling ? "Added" : "Show") : "Add"}</span></button>`
-        ).join("") || '<p role="status">Try one of the six demo symbols.</p>';
+        ).join("") || '<p role="status">Clear the search to see the demo symbols.</p>';
         highlight(results.querySelector("button:enabled"));
       };
       results.onpointermove = e => {
@@ -1810,7 +1810,7 @@
     const small = innerWidth <= 640;
     const html = pillFaceHTML(Bar.form, s, q, Look.retro, hero.changeMode, { inMenu: false, small });
     const pinNote = hero.pinnedSym ? " Pinned." : "";
-    const label = `Stonks ticker with ${{ sparkline: "a sparkline", full: "a sparkline and price", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[Bar.form]}. Made-up demo change for ${s.sym}, ${signed(move.n, false, move.pct ? "%" : " USD")}.${pinNote} Click for the chart and watchlist. Right-click to switch style.`;
+    const label = `Stonks ticker with ${{ sparkline: "a sparkline", full: "a sparkline and price", arrow: "an arrow", text: "the price as text", icon: "an icon for the day" }[Bar.form]}. Demo with made-up prices. Change for ${s.sym}, ${signed(move.n, false, move.pct ? "%" : " USD")}.${pinNote} Click for the watchlist. Right-click to change styles.`;
     for (const pill of pills) {
       pill.innerHTML = html;
       pill.classList.toggle("full", Bar.form === "full");
@@ -1881,9 +1881,9 @@
     try { await next.decode(); } catch { /* shown below as it loads */ }
     if (src !== themeSrc(theme[0], Look.value)) return;
     themeImg.src = src;
-    themeImg.alt = `NVIDIA after hours in ${name}, with ${look === "retro" ? "the high and low in block digits" : "a smooth line above the volume bars"}.`;
+    themeImg.alt = `NVIDIA after hours in ${name}. The ${look === "retro" ? "pixel chart" : "smooth curve"} peaks at $217.75.`;
     themeGround.style.backgroundColor = ground;
-    themeCap.textContent = `${name}, ${look}.`;
+    themeCap.textContent = `${name} · ${look === "retro" ? "Retro" : "Smooth"}`;
   }
   for (const [file, name, ground, light] of THEMES) {
     const b = document.createElement("button");

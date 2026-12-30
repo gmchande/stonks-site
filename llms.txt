@@ -1,20 +1,24 @@
 # Stonks
 
-Stonks (grvc.stonks) is a free stock ticker and watchlist plugin for the built-in Omarchy 4 bar. It runs on Omarchy 4.0.6 or later and needs no account or API key.
+Stonks (grvc.stonks) is a free stock ticker and watchlist for the built-in Omarchy bar. It requires Omarchy 4.0.6 or later. You don’t need an account or API key.
 
 Install with `omarchy plugin add https://github.com/gmchande/omarchy-stonks.git --enable`.
 
-## Using Stonks
+## Watchlists
 
-- Click the ticker for the watchlist or middle-click for a tiled window. Scroll to change stocks. With the panel open, press `p` to pin one to the bar.
-- Follow stocks, ETFs, indexes, currency pairs, continuous futures and crypto. Search for EUR/USD, GC=F (gold) or CL=F (WTI crude). Each listing keeps its own currency and exchange time.
-- Choose from nine chart ranges, from 1D to ALL. Point at the high or low to see when it traded. On 1D the whole watchlist goes back to that minute.
-- The bars along the bottom show trading volume. Move along the chart to see the change since that point and how much traded in that interval.
-- The figures under the chart vary by listing. They include stock valuations, ETF fees and assets, coin supply, and futures expiry dates and open interest when available.
-- US stocks and ETFs that trade overnight stay on the same chart through pre-market, regular trading, after hours and overnight. The first overnight trade moves the dashed line to the latest regular close.
-- Yahoo Finance supplies quotes, charts and search results. Robinhood supplies overnight US trades from 8 p.m. to 4 a.m. New York time. Some exchanges delay quotes.
-- Smooth and retro charts follow your Omarchy theme. Sound is optional. The camera saves and copies a 16:9 chart without the watchlist.
-- Stonks stops fetching prices when all screens turn off. It tracks watchlists, with no holdings, cost basis, alerts or news.
+Click the ticker for the panel or middle-click for a tiled window. Press `/` to find a stock, ETF, index, currency pair, continuous futures contract or cryptocurrency. Try SHEL.L for Shell in London, EUR/USD for the euro or GC=F for gold futures. Each listing keeps its currency and exchange time.
+
+Right-click a symbol and pick **Choose watchlists…** to put it on several lists. Press `p` to pin the selected symbol to the bar while you browse the others. Stonks doesn’t track holdings. It stops fetching prices when all screens turn off.
+
+## Charts
+
+Choose from nine ranges between 1D and ALL. The chart marks the high and low, with volume bars below when available. On 1D, point at a time to see the whole watchlist at that minute. **Since then** shows the percentage change from that price to the latest one.
+
+Yahoo Finance supplies search results, quotes and charts. Stonks checks daily figures for the listings in view, including ETF fees and assets, coin supply, and futures expiry dates and open interest when available. Some exchanges delay quotes. For US stocks and ETFs that trade overnight, Stonks gets trades from Robinhood between 8 p.m. and 4 a.m. New York time. At the first overnight trade, the dashed line moves to the latest regular close. The earlier session stays on the chart.
+
+Smooth and Retro use your Omarchy theme. Click the pixel bull or bear to replay the chart. Sound is optional. The camera saves and copies a 16:9 chart without the watchlist.
+
+The website demo uses made-up prices and the screenshots show saved quotes. Stonks isn’t affiliated with Yahoo or Robinhood and doesn’t offer investment advice.
 
 ## Links
 

@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How to track stocks on Omarchy with Stonks</title>
-<meta name="description" content="How to install a stock ticker in the Omarchy bar, build a watchlist, pin a stock and read an overnight chart.">
+<title>Stonks guide · Your first watchlist on Omarchy</title>
+<meta name="description" content="Install Stonks in the Omarchy bar and make your first watchlist. Learn to read overnight prices and spot a delayed quote.">
 <link rel="canonical" href="https://getstonks.app/guide/">
 <meta name="theme-color" content="#13141c">
 <link rel="icon" href="../img/bull-16.png" sizes="16x16" type="image/png">
 <link rel="icon" href="../img/bull-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="../img/bull-256.png" sizes="256x256" type="image/png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta property="og:title" content="How to track stocks on Omarchy with Stonks">
+<meta property="og:title" content="Stonks guide · Your first watchlist on Omarchy">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://getstonks.app/guide/">
 <meta property="og:image" content="https://getstonks.app/share.png">
-<meta property="og:image:alt" content="NVIDIA in the Omarchy bar and watchlist, up 2.66% at 216.57 after hours.">
+<meta property="og:image:alt" content="The Omarchy bar shows NVDA up 2.66%. NVIDIA’s chart ends at $216.57 after hours.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="../fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
@@ -44,32 +44,33 @@
   <section class="chapter">
     <div>
       <p class="eyebrow">Stonks · Getting started</p>
-      <h1>How to track stocks on Omarchy</h1>
+      <h1>Your first watchlist on Omarchy</h1>
       <h2 id="install">Install Stonks</h2>
-      <p>You’ll need Omarchy 4.0.6 or later. No account or API key.</p>
+      <p>On Omarchy 4.0.6 or later, run this in a terminal. You won’t need an account or API key.</p>
       <div class="term" data-copy>
         <div class="term-bar"><span>TERMINAL</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
         <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code></pre>
       </div>
-      <p>Check that Omarchy lists <a href="https://github.com/gmchande/omarchy-stonks"><code>gmchande/omarchy-stonks</code></a> as the source, then choose where the ticker goes in your bar.</p>
+      <p>Check that the source is <a href="https://github.com/gmchande/omarchy-stonks"><code>gmchande/omarchy-stonks</code></a>, then choose a spot for the ticker in your bar.</p>
       <details class="fine">
-        <summary>Check the code before you enable Stonks</summary>
-        <p>Stonks runs without a sandbox. Leave off <code class="nw">--enable</code> and say no when Omarchy offers to enable the plugin. You can <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">check the commands and sites it uses</a> and <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">see the marketplace listing</a>.</p>
+        <summary>Review the code before enabling Stonks</summary>
+        <p>Stonks runs without a sandbox. To install it without running it, leave off <code class="nw">--enable</code> and say no when Omarchy offers to enable the plugin. You can <a href="https://github.com/gmchande/omarchy-stonks#what-it-runs">check the commands and sites it uses</a> and <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">see the marketplace listing</a>.</p>
         <p>When you’re ready, run <code>omarchy plugin enable grvc.stonks</code>.</p>
       </details>
     </div>
     <figure>
-      <img src="lists.png" alt="The watchlist menu below Apple’s chart shows six symbols in All and three in US." width="960" height="1588">
-      <figcaption>Click <b>All</b> below the chart to open this menu.</figcaption>
+      <img src="lists.png" alt="Below Apple’s chart, the menu lists six symbols in All and three in US." width="960" height="1588">
+      <figcaption>Open <b>All</b> below the chart to see the count for each list.</figcaption>
     </figure>
   </section>
 
   <section class="chapter" id="lists">
     <div>
       <h2>Make the watchlist yours</h2>
-      <p>Click the ticker for your watchlist or middle-click for a tiled window. In either one, press <kbd>/</kbd> to search by name or symbol.</p>
-      <p>Right-click an ETF and pick <b>Choose watchlists…</b>. Tick the lists you want, or click <b>New watchlist</b> to start one with that ETF.</p>
-      <p>Removing a symbol from <b>All</b> takes it off every list. Click <b>Undo</b> within five seconds to put it back on each one.</p>
+      <p>Click the ticker to open the panel, or middle-click for a tiled window. Press <kbd>/</kbd> and search for Apple or <b>AAPL</b>.</p>
+      <p>Once you’ve added Apple, select its row and press <kbd>p</kbd> to keep it in the bar while you browse.</p>
+      <p>Right-click Apple, pick <b>Choose watchlists…</b> and tick the lists you want. You can start one here with <b>New watchlist</b>.</p>
+      <p>Removing Apple from <b>All</b> takes it off every list. Click <b>Undo</b> within five seconds to put it back on each one.</p>
     </div>
     <aside>
       <h3>With the panel open</h3>
@@ -90,41 +91,40 @@
   <section class="chapter" id="chart">
     <div>
       <h2>Read an overnight move</h2>
-      <p>Point at the high on NVIDIA’s chart, <b>217.75</b>, to see when it traded there. <b>Since then</b> shows how far the price has moved from that high. On <b>1D</b>, the whole watchlist goes back to that minute.</p>
-      <p>For US stocks and ETFs that trade overnight, the same chart continues from 8 p.m. to 4 a.m. New York time. The day fades as overnight trades draw a bright line on the right.</p>
-      <p>The dashed line marks NVIDIA’s Monday close of <b>216.00</b>. By 3:50 a.m. the price had fallen 85 cents to <b>215.15</b>, so the bar reads <b>−0.39%</b>.</p>
+      <p>NVIDIA closed at <b>$216.00</b> on Monday. By 3:50 a.m. in New York it was down 85 cents to <b>$215.15</b>. That’s the <b>−0.39%</b> in the bar.</p>
+      <p>The dashed line marks Monday’s close. The bright line on the right shows overnight trades, from 8 p.m. to 4 a.m. New York time for eligible US stocks and ETFs.</p>
+      <p>On a <b>1D</b> chart, pointing at the high takes the whole watchlist back to that minute. Here, <b>Since then</b> measures the drop from <b>$217.75</b>.</p>
       <p><a href="../overnight/">See why the dashed line moves on the first overnight trade.</a></p>
     </div>
     <figure>
-      <video src="../watchlist.mp4" poster="nvda.webp" width="900" height="1440" controls playsinline muted preload="metadata" aria-label="Moving along NVIDIA’s chart from Monday’s trading session into Tuesday morning"></video>
-      <figcaption>NVDA · 3:50 a.m. in New York · 27 October 2026</figcaption>
+      <video src="../watchlist.mp4" poster="nvda.webp" width="900" height="1440" controls playsinline muted preload="metadata" aria-label="NVIDIA’s chart continues past Monday’s close. The watchlist follows the time on the chart."></video>
+      <figcaption>NVDA · 27 October 2026 · 3:50 a.m. in New York</figcaption>
     </figure>
   </section>
 
   <section class="chapter">
     <div>
       <h2>Check the time and currency</h2>
-      <p>Each chart uses the exchange’s time zone and the listing’s currency. Shell trades in pence in London, so <b>3,580 PENCE</b> on the chart for <b>SHEL.L</b> means £35.80.</p>
-      <p>When available, <b>Expense</b> shows an ETF’s annual fee. For futures, <b>Expires</b> gives the expiry date and <b>Open int</b> counts the contracts still open.</p>
-      <p>Search for <b>EUR/USD</b> to follow the euro against the dollar, or <b>GC=F</b> for continuous gold futures.</p>
-      <p>Some exchanges delay quotes. While the market is open, Stonks marks prices more than two minutes old with <b>As of</b> and the time on the quote.</p>
+      <p>Shell’s London listing, <b>SHEL.L</b>, shows London time and prices in pence. A quote of <b>3,580 PENCE</b> means £35.80.</p>
+      <p>Try <b>EUR/USD</b> for the euro against the US dollar, or <b>GC=F</b> for continuous gold futures. When Yahoo has the figures, you’ll see when the contract expires and how many contracts are still open (<b>Open int</b>).</p>
+      <p>Some exchanges delay quotes. During trading, <b>As of</b> shows the time on any quote more than two minutes old.</p>
     </div>
     <aside>
       <h3 id="if-somethings-wrong">What does the ! mean?</h3>
-      <p>A price update failed or is running late. Hover over the ticker for details, or press <kbd>r</kbd> with the panel open to refresh prices.</p>
+      <p>A price update failed or is running late. Hover over the ticker for details, or open the panel and press <kbd>r</kbd> to try again.</p>
     </aside>
   </section>
 
   <section class="maintenance" id="update">
     <div>
       <h2>Update Stonks</h2>
-      <p>Click the update button at the bottom of the panel and confirm in the terminal, or run both commands yourself.</p>
+      <p>Use the update button at the bottom of the panel and confirm in the terminal. To update by hand, run both commands.</p>
       <pre><code>omarchy plugin update grvc.stonks
 omarchy restart shell</code></pre>
     </div>
     <div>
       <h2 id="remove">Remove Stonks</h2>
-      <p>This removes the plugin and keeps your watchlists and settings in <code>~/.config/omarchy/grvc.stonks.json</code> in case you reinstall.</p>
+      <p>Omarchy keeps your watchlists and settings in <code>~/.config/omarchy/grvc.stonks.json</code> if you remove the plugin.</p>
       <pre><code>omarchy plugin remove grvc.stonks</code></pre>
     </div>
   </section>

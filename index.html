@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stonks, a stock ticker and watchlist for Omarchy</title>
-<meta name="description" content="See stock prices in the Omarchy bar with a free ticker and watchlist. Follow stocks, crypto, ETFs, indexes, currencies and futures, with overnight US prices.">
+<title>Stonks · Stock ticker and watchlist for Omarchy</title>
+<meta name="description" content="Follow stocks around the world from your Omarchy bar. Stonks keeps each price in its own currency and charts US trades through the night. Free and open source.">
 <link rel="canonical" href="https://getstonks.app/">
 <meta name="google-site-verification" content="RWlG5y9dyiErKasMJu4I0oOlpEoUKIALve-nE-QxIWU" />
 <meta name="msvalidate.01" content="CF843C41D7CF92467F3ABAC5566A97DD" />
@@ -18,18 +18,18 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Stonks">
-<meta property="og:title" content="Stonks, a stock ticker and watchlist for Omarchy">
-<meta property="og:description" content="See stock prices in the Omarchy bar with a free ticker and watchlist. Follow stocks, crypto, ETFs, indexes, currencies and futures, with overnight US prices.">
+<meta property="og:title" content="Stonks · Stock ticker and watchlist for Omarchy">
+<meta property="og:description" content="Follow stocks around the world from your Omarchy bar. Stonks keeps each price in its own currency and charts US trades through the night. Free and open source.">
 <meta property="og:url" content="https://getstonks.app/">
 <meta property="og:image" content="https://getstonks.app/share.png">
 <meta property="og:image:width" content="3200">
 <meta property="og:image:height" content="1600">
-<meta property="og:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. NVIDIA closed at 216.00 and rose to 216.57 after hours.">
+<meta property="og:image:alt" content="The Omarchy bar shows NVDA up 2.66%. Below it, NVIDIA’s chart climbs past the $216 close to $216.57 after hours.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stonks, a stock ticker and watchlist for Omarchy">
-<meta name="twitter:description" content="See stock prices in the Omarchy bar with a free ticker and watchlist. Follow stocks, crypto, ETFs, indexes, currencies and futures, with overnight US prices.">
+<meta name="twitter:title" content="Stonks · Stock ticker and watchlist for Omarchy">
+<meta name="twitter:description" content="Follow stocks around the world from your Omarchy bar. Stonks keeps each price in its own currency and charts US trades through the night. Free and open source.">
 <meta name="twitter:image" content="https://getstonks.app/share.png">
-<meta name="twitter:image:alt" content="Stonks in the Omarchy bar. NVDA is up 2.66%. NVIDIA closed at 216.00 and rose to 216.57 after hours.">
+<meta name="twitter:image:alt" content="The Omarchy bar shows NVDA up 2.66%. Below it, NVIDIA’s chart climbs past the $216 close to $216.57 after hours.">
 
 <!-- The page's own copy of the font, asked for first, so it's there before the text is drawn
      (style.css's @font-face says why it never swaps in late). -->
@@ -51,7 +51,7 @@
   "name": "Stonks",
   "url": "https://getstonks.app/",
   "image": "https://getstonks.app/share.png",
-  "description": "Keep NVIDIA, Bitcoin and gold on the same watchlist. When a US stock trades overnight, the day’s chart keeps going.",
+  "description": "Watch Shell in London and Shopify in Toronto, each in its own currency. When NVIDIA trades overnight in New York, the day’s chart keeps going.",
   "applicationCategory": "FinanceApplication",
   "applicationSubCategory": "Omarchy shell plugin",
   "identifier": "grvc.stonks",
@@ -76,14 +76,14 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "Is there a stocks app for Omarchy?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Omarchy doesn’t come with one, and Stonks adds it for free. The ticker sits in the bar, and a click opens your watchlist and charts. Middle-click it to open them in a tiled window." } },
-    { "@type": "Question", "name": "Can I follow crypto and stocks together?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Bitcoin and Ethereum sit on the same watchlist as your stocks, ETFs, indexes, currencies and futures. Press / in the panel and type a name to add one." } },
-    { "@type": "Question", "name": "Where do the prices come from, and are they live?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Stonks gets prices from Yahoo Finance and overnight trades for US stocks and ETFs from Robinhood. Some exchanges delay quotes. If a price is more than two minutes old during trading, “As of” shows the time of the quote." } },
-    { "@type": "Question", "name": "Which versions of Omarchy does Stonks work with?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Omarchy 4.0.6 and later. Run omarchy version to check yours. Stonks runs in the built-in Quickshell bar, so you don’t need Waybar." } }
+    { "@type": "Question", "name": "Can I keep a chart open while I work?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Middle-click the ticker to open Stonks in a tiled window." } },
+    { "@type": "Question", "name": "How do I add Bitcoin to my watchlist?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Press / in the panel and type Bitcoin. Pick BTC-USD for the price in US dollars." } },
+    { "@type": "Question", "name": "How current are the prices?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Some exchanges delay quotes. While the market is open, Stonks adds “As of” and a time if a quote is more than two minutes old. Stonks gets quotes from Yahoo Finance and overnight trades in US stocks and ETFs from Robinhood." } },
+    { "@type": "Question", "name": "Will Stonks work with my bar?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Stonks runs in the built-in Quickshell bar on Omarchy 4.0.6 and later. Run omarchy version to check yours." } }
   ]
 }
 </script>
@@ -119,7 +119,7 @@
         </div>
         <button type="button" class="pill" aria-controls="demo"></button>
       </div>
-      <p class="answer">Keep NVIDIA, Bitcoin and gold on the same watchlist. When a US stock trades overnight, the day’s chart keeps going.</p>
+      <p class="answer">Watch Shell in London and Shopify in Toronto, each in its own currency. When NVIDIA trades overnight in New York, the day’s chart keeps going.</p>
       <button type="button" class="watch" aria-haspopup="dialog" aria-controls="recording">
         <span aria-hidden="true">▶</span> Watch Stonks <span class="duration">26s</span>
       </button>
@@ -127,13 +127,13 @@
         <div class="term-bar"><span>INSTALL</span><button type="button" class="copy" hidden aria-live="polite">Copy</button></div>
         <pre><span class="prompt" aria-hidden="true">$ </span><code>omarchy plugin add https://github.com/gmchande/<wbr>omarchy-stonks.git <span class="nw">--enable</span></code><span class="cursor" aria-hidden="true"></span></pre>
       </div>
-      <p class="fine">Omarchy 4.0.6 or later · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Check the marketplace listing</a></p>
+      <p class="fine">Omarchy 4.0.6 or later · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Marketplace</a></p>
     </div>
 
     <figure class="demo-wrap">
       <div class="demo-tag" aria-hidden="true">DEMO · MADE-UP PRICES</div>
-      <div class="popup" id="demo" role="group" aria-label="A demo of Stonks' panel, with made-up symbols and prices"></div>
-      <figcaption>Click the bull or bear to replay the day.</figcaption>
+      <div class="popup" id="demo" role="group" aria-label="Stonks demo with made-up symbols and prices"></div>
+      <figcaption>Click the bull or bear to replay the chart.</figcaption>
     </figure>
   </div>
   <canvas class="skyline" aria-hidden="true"></canvas>
@@ -142,7 +142,7 @@
 <section class="stage" id="bar">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="1" data-cell="6" aria-hidden="true"></span><span class="sr">1</span></p>
   <h2>A pill in your bar.</h2>
-  <p class="wide">Scroll over the ticker to switch stocks. Press <kbd>p</kbd> in the panel to pin one to the bar while you browse the rest.</p>
+  <p class="wide">Scroll over the ticker to switch stocks. To keep one in the bar, select its row and press <kbd>p</kbd>.</p>
   <div class="bar-demo">
     <div class="fake-bar" aria-hidden="true">
       <span class="ws"><b>1</b><i>2</i><i>3</i><i>4</i></span>
@@ -163,7 +163,7 @@
   <div class="stage day-head">
     <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="2" data-cell="6" aria-hidden="true"></span><span class="sr">2</span></p>
     <h2 id="day-title">From pre-market through the night.</h2>
-    <p class="note day-hint">Scroll through a trading day in New York. <a href="#themes">Skip to themes</a></p>
+    <p class="note day-hint">Scroll through Tuesday in New York. <a href="#themes">Skip to themes</a></p>
   </div>
   <div class="day-track">
     <div class="day-sticky">
@@ -173,7 +173,7 @@
       </div>
       <div class="day-pop">
         <div class="demo-tag" aria-hidden="true">MADE-UP PRICES</div>
-        <div class="popup compact" id="daypop" role="group" aria-label="Stonks' panel through a made-up Tuesday"></div>
+        <div class="popup compact" id="daypop" role="group" aria-label="A Tuesday in New York with made-up prices"></div>
       </div>
     </div>
   </div>
@@ -183,7 +183,7 @@
 <section class="stage" id="themes">
   <p class="stage-label"><span>STAGE</span><span class="blocks" data-text="3" data-cell="6" aria-hidden="true"></span><span class="sr">3</span></p>
   <h2>Smooth or retro, in your theme.</h2>
-  <p class="wide">Change your Omarchy theme and Stonks changes with it.</p>
+  <p class="wide">Smooth pairs plain digits with a line chart. Retro draws both in blocks. Switch Omarchy themes and the colors change with your desktop.</p>
   <div class="select">
     <div class="picker">
       <p class="pick-title">LOOK</p>
@@ -199,8 +199,8 @@
       <p class="fine"><a href="themes/">See four Omarchy desktops</a></p>
     </div>
     <figure class="theme-shot">
-      <div class="theme-ground"><img src="img/themes/tokyo-night-retro.webp" alt="NVIDIA after hours in Tokyo Night, with the high and low in block digits." width="944" height="1588" loading="lazy"></div>
-      <figcaption>Tokyo Night, retro.</figcaption>
+      <div class="theme-ground"><img src="img/themes/tokyo-night-retro.webp" alt="NVIDIA after hours in Tokyo Night. The pixel chart peaks at $217.75." width="944" height="1588" loading="lazy"></div>
+      <figcaption>Tokyo Night · Retro</figcaption>
     </figure>
   </div>
 </section>
@@ -211,10 +211,10 @@
   <div class="craft-grid">
     <div class="craft-col" id="sound">
       <h3>A chart you can hear</h3>
-      <p class="craft-copy">Press Replay to hear how the day went. In Stonks, turn on Sounds in the <b>⋯</b> menu.</p>
+      <p class="craft-copy">Press Replay to hear the notes rise and fall with the price. In Stonks, turn on Sounds in the <b>⋯</b> menu.</p>
       <div class="sound-test">
         <div class="demo-tag" aria-hidden="true">MADE-UP PRICES</div>
-        <canvas class="chimes" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="A made-up day's chart. Point along it, or press the left and right arrows, to hear its chimes."></canvas>
+        <canvas class="chimes" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="Demo chart with made-up prices. Use the left and right arrows to hear each price."></canvas>
         <div class="pads" role="group" aria-label="Stonks' sounds">
           <button type="button" data-sound="add">Add</button>
           <button type="button" data-sound="remove">Remove</button>
@@ -228,10 +228,10 @@
     </div>
     <div class="craft-col" id="screenshot">
       <h3>Charts sized to post</h3>
-      <p class="craft-copy">The camera saves a 16:9 chart and copies it to your clipboard. Your watchlist stays out of the picture.</p>
+      <p class="craft-copy">The camera copies a 16:9 chart to your clipboard and saves it with your screenshots. Your watchlist stays out of the picture.</p>
       <figure class="share-shot">
-        <img data-look-src="img/screenshot-{look}.webp" src="img/screenshot-retro.webp" width="2400" height="1350" loading="lazy" alt="A retro chart of SPY at 777.56 USD, down 0.20% from Tuesday’s close of 779.09. The chart dips below the previous close and recovers most of the loss.">
-        <figcaption>SPY at 2:55 p.m. in New York on 7 October 2026.</figcaption>
+        <img data-look-src="img/screenshot-{look}.webp" src="img/screenshot-retro.webp" width="2400" height="1350" loading="lazy" alt="A retro chart of SPY falling below Tuesday’s close of $779.09, then recovering to $777.56, down 0.20%.">
+        <figcaption>SPY · 7 October 2026 · 2:55 p.m. in New York</figcaption>
       </figure>
     </div>
   </div>
@@ -242,9 +242,9 @@
   <h2>What's in the cartridge.</h2>
   <div class="cart">
     <ul class="label-list">
-      <li>Stocks, ETFs, indexes, currency pairs, futures and crypto, each in its own currency.</li>
-      <li>Nine chart ranges, from one day to the full history. Point at the high or low to see when it traded.</li>
-      <li>In a test with 152 stocks, one screen and the panel closed, Stonks used under 0.1% of a core. It stops fetching prices when your screens turn off.</li>
+      <li>Keep stocks, ETFs, indexes, currency pairs, futures and crypto on the same list.</li>
+      <li>Across nine ranges from 1D to ALL, Stonks marks the high and low. The bars underneath show how much traded.</li>
+      <li>In a test with 152 stocks, one screen and the panel closed, Stonks used under 0.1% of one CPU core. It stops fetching prices when all screens turn off.</li>
     </ul>
     <div class="not-label">
       <p class="not-title">NOT IN THE CARTRIDGE</p>
@@ -271,20 +271,20 @@
 
 <section id="faq" aria-label="Frequently asked questions">
   <details>
-    <summary>Is there a stocks app for Omarchy?</summary>
-    <p>Yes. Omarchy doesn’t come with one, and Stonks adds it for free. The ticker sits in the bar, and a click opens your watchlist and charts. Middle-click it to open them in a tiled window.</p>
+    <summary>Can I keep a chart open while I work?</summary>
+    <p>Middle-click the ticker to open Stonks in a tiled window.</p>
   </details>
   <details>
-    <summary>Can I follow crypto and stocks together?</summary>
-    <p>Yes. Bitcoin and Ethereum sit on the same watchlist as your stocks, ETFs, indexes, currencies and futures. Press <kbd>/</kbd> in the panel and type a name to add one.</p>
+    <summary>How do I add Bitcoin to my watchlist?</summary>
+    <p>Press <kbd>/</kbd> in the panel and type Bitcoin. Pick BTC-USD for the price in US dollars.</p>
   </details>
   <details>
-    <summary>Where do the prices come from, and are they live?</summary>
-    <p>Stonks gets prices from Yahoo Finance and overnight trades for US stocks and ETFs from Robinhood. Some exchanges delay quotes. If a price is more than two minutes old during trading, “As of” shows the time of the quote.</p>
+    <summary>How current are the prices?</summary>
+    <p>Some exchanges delay quotes. While the market is open, Stonks adds “As of” and a time if a quote is more than two minutes old. Stonks gets quotes from Yahoo Finance and overnight trades in US stocks and ETFs from Robinhood.</p>
   </details>
   <details>
-    <summary>Which versions of Omarchy does Stonks work with?</summary>
-    <p>Omarchy 4.0.6 and later. Run <code>omarchy version</code> to check yours. Stonks runs in the <a href="https://omarchy.org/manual/the-top-bar/">built-in Quickshell bar</a>, so you don’t need Waybar.</p>
+    <summary>Will Stonks work with my bar?</summary>
+    <p>Stonks runs in the <a href="https://omarchy.org/manual/the-top-bar/">built-in Quickshell bar</a> on Omarchy 4.0.6 and later. Run <code>omarchy version</code> to check yours.</p>
   </details>
 </section>
 
@@ -297,7 +297,7 @@
 
 <footer class="foot">
   <p><a href="https://github.com/gmchande/omarchy-stonks">GitHub</a> · <a href="https://plugins.omarchy.org/plugin.html?id=grvc.stonks">Marketplace</a> · <a href="https://github.com/gmchande/omarchy-stonks/issues/new?template=bug.yml">Report a bug</a></p>
-  <p>Not investment advice, and not affiliated with Yahoo or Robinhood. The interactive demo uses made-up prices.</p>
+  <p>The demo uses made-up prices and the screenshots show saved quotes. Stonks isn’t affiliated with Yahoo or Robinhood and doesn’t offer investment advice.</p>
 </footer>
 
 <dialog id="recording" aria-labelledby="recording-title" closedby="any">
@@ -306,7 +306,7 @@
     <button type="submit" autofocus>Close</button>
   </form>
   <video src="stonks.mp4" poster="img/stonks.webp" width="1080" height="1554" controls playsinline preload="none"
-    aria-label="NVIDIA stays pinned to the bar as the chart switches to Bitcoin, Shopify and Shell. NVIDIA’s chart replays in retro and continues overnight."></video>
+    aria-label="NVIDIA stays pinned in the bar while the panel shows Bitcoin, Shopify and Shell. NVIDIA’s chart replays in Retro and continues overnight."></video>
 </dialog>
 
 <script src="cells.js"></script>
