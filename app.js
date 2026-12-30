@@ -743,8 +743,7 @@
       return pts;
     }
 
-    // Hero strip lines (Hero.qml + Figures.heroLines): sentence case, no
-    // duplicate close move beside After hours, baseline legend on ranges/scrub.
+    // Only 1D shows a legend here. None of the demo stocks is on its IPO day.
     renderLines({ q, key, day, from, shown, close, scrubbed, mode, move, inUnit }) {
       const el = this.el;
       const retro = Look.retro;
@@ -752,10 +751,10 @@
         const m = moveFor(to, at, mode);
         return `<span class="${tone(m.n) || "flat"}">${signed(m.n, retro, m.pct ? "%" : "")}</span>`;
       };
-      if (scrubbed && day) {
+      if (!day) {
+        el.ext.textContent = "";
+      } else if (scrubbed) {
         el.ext.textContent = `┄ ${from.label} ${money(from.v)}`;
-      } else if (!day) {
-        el.ext.textContent = `┄ ${key} start ${money(close)}`;
       } else {
         const c = q.close;
         const showSince = c.since && money(q.price) !== money(c.v);
